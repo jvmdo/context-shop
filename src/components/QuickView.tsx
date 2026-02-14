@@ -1,0 +1,124 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import { useComparison } from "@/contexts/ComparisonContext";
+import {
+  Eye,
+  ShoppingCart,
+  Heart,
+  GitCompareArrows,
+  Star,
+} from "lucide-react";
+import type { Product } from "@/types";
+
+interface QuickViewProps {
+  product: Product;
+  onOpenDetail: () => void;
+}
+
+export function QuickView({ product, onOpenDetail }: QuickViewProps) {
+  const { addToCart, isInCart } = useCart();
+  const { toggleWishlist, isInWishlist } = useWishlist();
+  const { toggleComparison, isInComparison, canAddMore } = useComparison();
+
+  const inCart = isInCart(product.id);
+  const inWishlist = isInWishlist(product.id);
+  const inComparison = isInComparison(product.id);
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="secondary"
+          size="icon"
+          className="h-8 w-8 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card"
+        >
+          <Eye className="h-4 w-4" />
+          <span className="sr-only">Quick view {product.title}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 p-3" side="left" align="start">
+        <div className="space-y-3">
+          <div>
+            <h4 className="font-medium text-sm line-clamp-2 text-foreground">
+              {product.title}
+            </h4>
+            <div className="flex items-center gap-1 mt-1">
+              <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+              <span className="text-xs text-muted-foreground">
+                {product.rating.rate}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                ({product.rating.count})
+              </span>
+            </div>
+            <p className="text-lg font-bold text-accent mt-1">
+              ${product.price.toFixed(2)}
+            </p>
+          </div>
+
+          <p className="text-xs text-muted-foreground line-clamp-3 leading-relaxed">
+            {product.description}
+          </p>
+
+          <div className="space-y-2">
+            <Button
+              size="sm"
+              className="w-full gap-1"
+              variant={inCart ? "secondary" : "default"}
+              onClick={() => addToCart(product)}
+            >
+              <ShoppingCart className="h-3.5 w-3.5" />
+              {inCart ? "Add More" : "Add to Cart"}
+            </Button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className={`gap-1 bg-transparent ${inWishlist ? "text-accent border-accent" : ""}`}
+                onClick={() => toggleWishlist(product)}
+              >
+                <Heart
+                  className={`h-3 w-3 ${inWishlist ? "fill-current" : ""}`}
+                />
+                <span className="text-xs">
+                  {inWishlist ? "Saved" : "Save"}
+                </span>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className={`gap-1 bg-transparent ${inComparison ? "text-accent border-accent" : ""}`}
+                onClick={() => toggleComparison(product)}
+                disabled={!canAddMore && !inComparison}
+              >
+                <GitCompareArrows className="h-3 w-3" />
+                <span className="text-xs">
+                  {inComparison ? "Added" : "Cmp"}
+                </span>
+              </Button>
+            </div>
+
+            <Button
+              size="sm"
+              variant="ghost"
+              className="w-full text-muted-foreground"
+              onClick={onOpenDetail}
+            >
+              <Eye className="h-3.5 w-3.5 mr-1" />
+              Full Details
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

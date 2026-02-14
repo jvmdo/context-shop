@@ -1,0 +1,127 @@
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { useCart } from "@/contexts/CartContext";
+import { useComparison } from "@/contexts/ComparisonContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import type { Product } from "@/types";
+import { GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
+import Image from "next/image";
+import { useState } from "react";
+import { ProductDetailModal } from "./ProductDetailModal";
+import { QuickView } from "./QuickView";
+
+interface ProductCardProps {
+  product: Product;
+}
+
+export function ProductCard({ product }: ProductCardProps) {
+  const { addToCart, isInCart } = useCart();
+  const { toggleWishlist, isInWishlist } = useWishlist();
+  const { toggleComparison, isInComparison, canAddMore } = useComparison();
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+
+  const inCart = isInCart(product.id);
+  const inWishlist = isInWishlist(product.id);
+  const inComparison = isInComparison(product.id);
+
+  return (
+    <>
+      <Card className="group overflow-hidden border-border hover:border-foreground/20 transition-colors">
+        <div className="relative aspect-square bg-secondary">
+          <button
+            type="button"
+            className="w-full h-full cursor-pointer"
+            onClick={() => setIsDetailOpen(true)}
+            aria-label={`View details for ${product.title}`}
+          >
+            <Image
+              src={product.image || "/placeholder.svg"}
+              alt={product.title}
+              fill
+              className="object-cover p-4 group-hover:scale-105 transition-transform duration-300"
+            />
+          </button>
+
+          <div className="absolute top-2 right-2 flex flex-col gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className={`h-8 w-8 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card ${
+                inWishlist ? "text-accent" : "text-muted-foreground"
+              }`}
+              onClick={() => toggleWishlist(product)}
+            >
+              <Heart
+                className={`h-4 w-4 ${inWishlist ? "fill-current" : ""}`}
+              />
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              className={`h-8 w-8 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card ${
+                inComparison ? "text-accent" : "text-muted-foreground"
+              }`}
+              onClick={() => toggleComparison(product)}
+              disabled={!canAddMore && !inComparison}
+            >
+              <GitCompareArrows className="h-4 w-4" />
+            </Button>
+
+            <QuickView
+              product={product}
+              onOpenDetail={() => setIsDetailOpen(true)}
+            />
+          </div>
+
+          <Badge
+            variant="secondary"
+            className="absolute top-2 left-2 capitalize text-xs"
+          >
+            {product.category}
+          </Badge>
+        </div>
+
+        <CardContent className="p-4">
+          <h3 className="font-medium text-sm line-clamp-2 min-h-10 text-foreground">
+            {product.title}
+          </h3>
+
+          <div className="flex items-center gap-1 mt-2">
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+            <span className="text-sm text-muted-foreground">
+              {product.rating.rate}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              ({product.rating.count})
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between mt-3">
+            <span className="text-lg font-bold text-accent">
+              ${product.price.toFixed(2)}
+            </span>
+            <Button
+              size="sm"
+              variant={inCart ? "secondary" : "default"}
+              onClick={() => addToCart(product)}
+              className="gap-1"
+            >
+              <ShoppingCart className="h-3.5 w-3.5" />
+              {inCart ? "Add More" : "Add"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <ProductDetailModal
+        product={product}
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+      />
+    </>
+  );
+}
