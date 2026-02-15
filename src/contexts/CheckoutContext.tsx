@@ -1,6 +1,6 @@
 "use client";
 
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import type { CartItem, CheckoutStep, Order, ShippingInfo } from "@/types";
 import {
@@ -11,8 +11,8 @@ import {
   useReducer,
   type ReactNode,
 } from "react";
-import { useAuth } from "./AuthContext";
 import { useCart } from "./CartContext";
+import { selectAuthUser } from "@/store/slices/auth-slice";
 
 interface CheckoutState {
   step: CheckoutStep;
@@ -93,7 +93,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(checkoutReducer, initialState);
 
   const { items: cartItems, totalPrice, clearCart } = useCart();
-  const { user } = useAuth();
+  const user = useAppSelector(selectAuthUser);
   const appDispatch = useAppDispatch();
 
   const startCheckout = useCallback(() => {

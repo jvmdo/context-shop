@@ -1,7 +1,8 @@
 "use client";
 
 import { MOCK_REVIEWS } from "@/lib/mock-data";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { selectAuthUser } from "@/store/slices/auth-slice";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import type { Review } from "@/types";
 import {
@@ -12,7 +13,6 @@ import {
   useReducer,
   type ReactNode,
 } from "react";
-import { useAuth } from "./AuthContext";
 
 interface ReviewsState {
   reviews: Review[];
@@ -70,7 +70,7 @@ const ReviewsContext = createContext<ReviewsContextType | undefined>(undefined);
 
 export function ReviewsProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reviewsReducer, initialState);
-  const { user } = useAuth();
+  const user = useAppSelector(selectAuthUser);
   const appDispatch = useAppDispatch();
 
   const getReviewsForProduct = useCallback(

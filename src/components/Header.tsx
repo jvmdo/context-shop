@@ -1,31 +1,33 @@
 "use client";
 
-import { useState } from "react";
-import {
-  ShoppingCart,
-  Heart,
-  User,
-  Menu,
-  X,
-  Search,
-  GitCompareArrows,
-} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
-import { useWishlist } from "@/contexts/WishlistContext";
-import { useProducts } from "@/contexts/ProductsContext";
 import { useComparison } from "@/contexts/ComparisonContext";
-import { LoginModal } from "./LoginModal";
+import { useProducts } from "@/contexts/ProductsContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { logout, selectAuthUser } from "@/store/slices/auth-slice";
+import {
+  GitCompareArrows,
+  Heart,
+  Menu,
+  Search,
+  ShoppingCart,
+  User,
+  X,
+} from "lucide-react";
+import { useState } from "react";
 import { CartSidebar } from "./CartSidebar";
-import { WishlistSidebar } from "./WishlistSidebar";
-import { UserProfile } from "./UserProfile";
+import { LoginModal } from "./LoginModal";
 import { RecentlyViewedSidebar } from "./RecentlyViewedSidebar";
+import { UserProfile } from "./UserProfile";
+import { WishlistSidebar } from "./WishlistSidebar";
 
 export function Header() {
-  const { user, logout } = useAuth();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectAuthUser);
   const { totalItems } = useCart();
   const { items: wishlistItems } = useWishlist();
   const { setSearch, filters } = useProducts();
@@ -151,7 +153,7 @@ export function Header() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={logout}
+                    onClick={() => dispatch(logout())}
                     className="bg-transparent"
                   >
                     Logout
@@ -187,10 +189,7 @@ export function Header() {
 
       <LoginModal open={isLoginOpen} onOpenChange={setIsLoginOpen} />
       <CartSidebar open={isCartOpen} onOpenChange={setIsCartOpen} />
-      <WishlistSidebar
-        open={isWishlistOpen}
-        onOpenChange={setIsWishlistOpen}
-      />
+      <WishlistSidebar open={isWishlistOpen} onOpenChange={setIsWishlistOpen} />
       <UserProfile
         open={isProfileOpen}
         onOpenChange={setIsProfileOpen}

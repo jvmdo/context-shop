@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,26 +9,26 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCart } from "@/contexts/CartContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
 import { useReviews } from "@/contexts/ReviewsContext";
-import { useAuth } from "@/contexts/AuthContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import { useAppSelector } from "@/store/hooks";
+import { selectAuthUser } from "@/store/slices/auth-slice";
+import type { Product } from "@/types";
 import {
+  GitCompareArrows,
   Heart,
+  Send,
   ShoppingCart,
   Star,
-  GitCompareArrows,
   ThumbsUp,
-  Send,
 } from "lucide-react";
-import type { Product } from "@/types";
 import Image from "next/image";
+import React, { useEffect, useState } from "react";
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -53,7 +53,7 @@ export function ProductDetailModal({
     markHelpful,
     hasUserReviewed,
   } = useReviews();
-  const { user } = useAuth();
+  const user = useAppSelector(selectAuthUser);
 
   const [reviewTitle, setReviewTitle] = useState("");
   const [reviewBody, setReviewBody] = useState("");
@@ -118,7 +118,8 @@ export function ProductDetailModal({
                 ))}
               </div>
               <span className="text-sm text-muted-foreground">
-                {(avgRating || product.rating.rate).toFixed(1)} ({reviewCount || product.rating.count} reviews)
+                {(avgRating || product.rating.rate).toFixed(1)} (
+                {reviewCount || product.rating.count} reviews)
               </span>
             </div>
 

@@ -2,7 +2,7 @@
 
 import React from "react";
 
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,11 +10,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  clearError,
+  login,
+  selectAuthError,
+  selectAuthStatus,
+} from "@/store/slices/auth-slice";
 import { Loader2 } from "lucide-react";
+import { useState } from "react";
 
 interface LoginModalProps {
   open: boolean;
@@ -22,24 +28,29 @@ interface LoginModalProps {
 }
 
 export function LoginModal({ open, onOpenChange }: LoginModalProps) {
-  const { login, isLoading, error, clearError } = useAuth();
+  const dispatch = useAppDispatch();
+  const status = useAppSelector(selectAuthStatus);
+  const error = useAppSelector(selectAuthError);
+
   const [email, setEmail] = useState("alex@contextshop.com");
   const [password, setPassword] = useState("password123");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = await login(email, password);
-    if (success) {
+    try {
+      await dispatch(login({ email, password })).unwrap();
       onOpenChange(false);
-    }
+    } catch {}
   };
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      clearError();
+      dispatch(clearError());
     }
     onOpenChange(isOpen);
   };
+
+  const isLoading = status === "pending";
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -79,9 +90,7 @@ export function LoginModal({ open, onOpenChange }: LoginModalProps) {
           {error && <p className="text-sm text-destructive">{error}</p>}
 
           <div className="bg-secondary/50 rounded-lg p-3 text-sm text-muted-foreground">
-            <p className="font-medium text-foreground mb-1">
-              Demo Accounts
-            </p>
+            <p className="font-medium text-foreground mb-1">Demo Accounts</p>
             <p>alex@contextshop.com</p>
             <p>sam@contextshop.com</p>
             <p>jordan@contextshop.com</p>

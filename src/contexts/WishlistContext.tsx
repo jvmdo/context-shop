@@ -1,6 +1,7 @@
 "use client";
 
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { selectAuthUser } from "@/store/slices/auth-slice";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import type { Product } from "@/types";
 import {
@@ -10,7 +11,6 @@ import {
   useReducer,
   type ReactNode,
 } from "react";
-import { useAuth } from "./AuthContext";
 
 interface WishlistState {
   items: Product[];
@@ -64,9 +64,8 @@ const WishlistContext = createContext<WishlistContextType | undefined>(
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(wishlistReducer, initialState);
-  // const { addNotification } = useNotifications();
   const appDispatch = useAppDispatch();
-  const { user } = useAuth();
+  const user = useAppSelector(selectAuthUser);
 
   const addToWishlist = useCallback(
     (product: Product) => {

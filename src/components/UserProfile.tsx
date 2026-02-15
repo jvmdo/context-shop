@@ -8,11 +8,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useAuth } from "@/contexts/AuthContext";
 import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { logout, selectAuthUser } from "@/store/slices/auth-slice";
 import {
   ChevronRight,
   Clock,
@@ -38,11 +39,12 @@ export function UserProfile({
   onOpenWishlist,
   onOpenRecentlyViewed,
 }: UserProfileProps) {
-  const { user, logout } = useAuth();
   const { totalItems, totalPrice } = useCart();
   const { items: wishlistItems } = useWishlist();
   const { orders, orderCount } = useCheckout();
   const { recentProducts } = useRecentlyViewed();
+  const user = useAppSelector(selectAuthUser);
+  const dispatch = useAppDispatch();
 
   if (!user) return null;
 
@@ -175,7 +177,7 @@ export function UserProfile({
             variant="outline"
             className="w-full gap-2 bg-transparent"
             onClick={() => {
-              logout();
+              dispatch(logout());
               onOpenChange(false);
             }}
           >
