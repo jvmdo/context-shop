@@ -1,14 +1,15 @@
 "use client";
 
+import { useAppDispatch } from "@/store/hooks";
+import { notificationAdded } from "@/store/slices/notifications-slice";
+import type { Product } from "@/types";
 import {
   createContext,
+  useCallback,
   useContext,
   useReducer,
-  useCallback,
   type ReactNode,
 } from "react";
-import type { Product } from "@/types";
-import { useNotifications } from "./NotificationContext";
 import { useAuth } from "./AuthContext";
 
 interface WishlistState {
@@ -22,7 +23,7 @@ type WishlistAction =
 
 const wishlistReducer = (
   state: WishlistState,
-  action: WishlistAction
+  action: WishlistAction,
 ): WishlistState => {
   switch (action.type) {
     case "ADD_ITEM":
@@ -58,24 +59,29 @@ interface WishlistContextType extends WishlistState {
 }
 
 const WishlistContext = createContext<WishlistContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(wishlistReducer, initialState);
-  const { addNotification } = useNotifications();
+  // const { addNotification } = useNotifications();
+  const appDispatch = useAppDispatch();
   const { user } = useAuth();
 
   const addToWishlist = useCallback(
     (product: Product) => {
       if (!user) {
-        addNotification("warning", "Please login to add items to wishlist");
+        appDispatch(
+          notificationAdded("warning", "Please login to add items to wishlist"),
+        );
         return;
       }
       dispatch({ type: "ADD_ITEM", payload: product });
-      addNotification("success", `${product.title} added to wishlist!`);
+      appDispatch(
+        notificationAdded("success", `${product.title} added to wishlist!`),
+      );
     },
-    [addNotification, user]
+    [user],
   );
 
   const removeFromWishlist = useCallback(
@@ -83,39 +89,47 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       const item = state.items.find((i) => i.id === productId);
       dispatch({ type: "REMOVE_ITEM", payload: productId });
       if (item) {
-        addNotification("info", `${item.title} removed from wishlist`);
+        appDispatch(
+          notificationAdded("info", `${item.title} removed from wishlist`),
+        );
       }
     },
-    [addNotification, state.items]
+    [state.items],
   );
 
   const toggleWishlist = useCallback(
     (product: Product) => {
       if (!user) {
-        addNotification("warning", "Please login to use wishlist");
+        appDispatch(
+          notificationAdded("warning", "Please login to use wishlist"),
+        );
         return;
       }
 
       if (state.items.some((item) => item.id === product.id)) {
         dispatch({ type: "REMOVE_ITEM", payload: product.id });
-        addNotification("info", `${product.title} removed from wishlist`);
+        appDispatch(
+          notificationAdded("info", `${product.title} removed from wishlist`),
+        );
       } else {
         dispatch({ type: "ADD_ITEM", payload: product });
-        addNotification("success", `${product.title} added to wishlist!`);
+        appDispatch(
+          notificationAdded("success", `${product.title} added to wishlist!`),
+        );
       }
     },
-    [addNotification, state.items, user]
+    [state.items, user],
   );
 
   const isInWishlist = useCallback(
     (productId: number) => state.items.some((item) => item.id === productId),
-    [state.items]
+    [state.items],
   );
 
   const clearWishlist = useCallback(() => {
     dispatch({ type: "CLEAR_WISHLIST" });
-    addNotification("info", "Wishlist cleared");
-  }, [addNotification]);
+    appDispatch(notificationAdded("info", "Wishlist cleared"));
+  }, []);
 
   return (
     <WishlistContext.Provider

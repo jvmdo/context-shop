@@ -1,17 +1,18 @@
 "use client";
 
+import { MOCK_REVIEWS } from "@/lib/mock-data";
+import { useAppDispatch } from "@/store/hooks";
+import { notificationAdded } from "@/store/slices/notifications-slice";
+import type { Review } from "@/types";
 import {
   createContext,
-  useContext,
-  useReducer,
   useCallback,
+  useContext,
   useMemo,
+  useReducer,
   type ReactNode,
 } from "react";
-import type { Review } from "@/types";
 import { useAuth } from "./AuthContext";
-import { useNotifications } from "./NotificationContext";
-import { MOCK_REVIEWS } from "@/lib/mock-data";
 
 interface ReviewsState {
   reviews: Review[];
@@ -24,7 +25,7 @@ type ReviewsAction =
 
 const reviewsReducer = (
   state: ReviewsState,
-  action: ReviewsAction
+  action: ReviewsAction,
 ): ReviewsState => {
   switch (action.type) {
     case "ADD_REVIEW":
@@ -33,7 +34,7 @@ const reviewsReducer = (
       return {
         ...state,
         reviews: state.reviews.map((r) =>
-          r.id === action.payload ? { ...r, helpful: r.helpful + 1 } : r
+          r.id === action.payload ? { ...r, helpful: r.helpful + 1 } : r,
         ),
       };
     case "DELETE_REVIEW":
@@ -58,7 +59,7 @@ interface ReviewsContextType extends ReviewsState {
     productId: number,
     rating: number,
     title: string,
-    body: string
+    body: string,
   ) => void;
   markHelpful: (reviewId: string) => void;
   deleteReview: (reviewId: string) => void;
@@ -70,20 +71,20 @@ const ReviewsContext = createContext<ReviewsContextType | undefined>(undefined);
 export function ReviewsProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reviewsReducer, initialState);
   const { user } = useAuth();
-  const { addNotification } = useNotifications();
+  const appDispatch = useAppDispatch();
 
   const getReviewsForProduct = useCallback(
     (productId: number) =>
       state.reviews
         .filter((r) => r.productId === productId)
         .sort((a, b) => b.createdAt - a.createdAt),
-    [state.reviews]
+    [state.reviews],
   );
 
   const getAverageRating = useCallback(
     (productId: number) => {
       const productReviews = state.reviews.filter(
-        (r) => r.productId === productId
+        (r) => r.productId === productId,
       );
       if (productReviews.length === 0) return 0;
       return (
@@ -91,34 +92,41 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
         productReviews.length
       );
     },
-    [state.reviews]
+    [state.reviews],
   );
 
   const getReviewCount = useCallback(
     (productId: number) =>
       state.reviews.filter((r) => r.productId === productId).length,
-    [state.reviews]
+    [state.reviews],
   );
 
   const hasUserReviewed = useCallback(
     (productId: number) => {
       if (!user) return false;
       return state.reviews.some(
-        (r) => r.productId === productId && r.userId === user.id
+        (r) => r.productId === productId && r.userId === user.id,
       );
     },
-    [state.reviews, user]
+    [state.reviews, user],
   );
 
   const addReview = useCallback(
     (productId: number, rating: number, title: string, body: string) => {
       if (!user) {
-        addNotification("warning", "Please log in to write a review");
+        appDispatch(
+          notificationAdded("warning", "Please log in to write a review"),
+        );
         return;
       }
 
       if (hasUserReviewed(productId)) {
-        addNotification("warning", "You have already reviewed this product");
+        appDispatch(
+          notificationAdded(
+            "warning",
+            "You have already reviewed this product",
+          ),
+        );
         return;
       }
 
@@ -135,9 +143,9 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
       };
 
       dispatch({ type: "ADD_REVIEW", payload: review });
-      addNotification("success", "Review submitted!");
+      appDispatch(notificationAdded("success", "Review submitted!"));
     },
-    [user, addNotification, hasUserReviewed]
+    [user, notificationAdded, hasUserReviewed],
   );
 
   const markHelpful = useCallback((reviewId: string) => {
@@ -147,9 +155,9 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
   const deleteReview = useCallback(
     (reviewId: string) => {
       dispatch({ type: "DELETE_REVIEW", payload: reviewId });
-      addNotification("info", "Review deleted");
+      appDispatch(notificationAdded("info", "Review deleted"));
     },
-    [addNotification]
+    [notificationAdded],
   );
 
   const value = useMemo(
@@ -172,7 +180,7 @@ export function ReviewsProvider({ children }: { children: ReactNode }) {
       markHelpful,
       deleteReview,
       hasUserReviewed,
-    ]
+    ],
   );
 
   return (

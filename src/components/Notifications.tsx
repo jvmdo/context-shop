@@ -1,7 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useNotifications } from "@/contexts/NotificationContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  notificationRemoved,
+  selectNotifications,
+} from "@/store/slices/notifications-slice";
 import { AlertCircle, AlertTriangle, CheckCircle, Info, X } from "lucide-react";
 
 const icons = {
@@ -19,12 +23,13 @@ const styles = {
 };
 
 export function Notifications() {
-  const { notifications, removeNotification } = useNotifications();
+  const notifications = useAppSelector(selectNotifications);
+  const dispatch = useAppDispatch();
 
   if (notifications.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full">
+    <div className="fixed bottom-4 right-4 z-999 flex flex-col gap-2 max-w-sm w-full">
       {notifications.map((notification) => {
         const Icon = icons[notification.type];
         return (
@@ -38,7 +43,7 @@ export function Notifications() {
               variant="ghost"
               size="icon"
               className="h-6 w-6 -mr-2 -mt-1 hover:bg-white/20"
-              onClick={() => removeNotification(notification.id)}
+              onClick={() => dispatch(notificationRemoved(notification.id))}
             >
               <X className="h-4 w-4" />
             </Button>

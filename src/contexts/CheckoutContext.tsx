@@ -1,17 +1,18 @@
 "use client";
 
+import { useAppDispatch } from "@/store/hooks";
+import { notificationAdded } from "@/store/slices/notifications-slice";
+import type { CartItem, CheckoutStep, Order, ShippingInfo } from "@/types";
 import {
   createContext,
-  useContext,
-  useReducer,
   useCallback,
+  useContext,
   useMemo,
+  useReducer,
   type ReactNode,
 } from "react";
-import type { ShippingInfo, CheckoutStep, Order, CartItem } from "@/types";
-import { useCart } from "./CartContext";
 import { useAuth } from "./AuthContext";
-import { useNotifications } from "./NotificationContext";
+import { useCart } from "./CartContext";
 
 interface CheckoutState {
   step: CheckoutStep;
@@ -38,7 +39,7 @@ const emptyShipping: ShippingInfo = {
 
 const checkoutReducer = (
   state: CheckoutState,
-  action: CheckoutAction
+  action: CheckoutAction,
 ): CheckoutState => {
   switch (action.type) {
     case "SET_STEP":
@@ -85,7 +86,7 @@ interface CheckoutContextType extends CheckoutState {
 }
 
 const CheckoutContext = createContext<CheckoutContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export function CheckoutProvider({ children }: { children: ReactNode }) {
@@ -93,19 +94,21 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
 
   const { items: cartItems, totalPrice, clearCart } = useCart();
   const { user } = useAuth();
-  const { addNotification } = useNotifications();
+  const appDispatch = useAppDispatch();
 
   const startCheckout = useCallback(() => {
     if (!user) {
-      addNotification("warning", "Please log in before checking out");
+      appDispatch(
+        notificationAdded("warning", "Please log in before checking out"),
+      );
       return;
     }
     if (cartItems.length === 0) {
-      addNotification("warning", "Your cart is empty");
+      appDispatch(notificationAdded("warning", "Your cart is empty"));
       return;
     }
     dispatch({ type: "SET_STEP", payload: "shipping" });
-  }, [user, cartItems.length, addNotification]);
+  }, [user, cartItems.length, notificationAdded]);
 
   const goToStep = useCallback((step: CheckoutStep) => {
     dispatch({ type: "SET_STEP", payload: step });
@@ -134,11 +137,15 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       };
       dispatch({ type: "PROCESS_SUCCESS", payload: order });
       clearCart();
-      addNotification("success", `Order ${order.id} placed successfully!`);
+      appDispatch(
+        notificationAdded("success", `Order ${order.id} placed successfully!`),
+      );
       return true;
     }
     dispatch({ type: "PROCESS_FAILURE" });
-    addNotification("error", "Payment failed. Please try again.");
+    appDispatch(
+      notificationAdded("error", "Payment failed. Please try again."),
+    );
     return false;
   }, [
     user,
@@ -146,7 +153,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     state.shippingInfo,
     totalPrice,
     clearCart,
-    addNotification,
+    notificationAdded,
   ]);
 
   const resetCheckout = useCallback(() => {
@@ -157,7 +164,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
 
   const lastOrder = useMemo(
     () => (state.orders.length > 0 ? state.orders[0] : null),
-    [state.orders]
+    [state.orders],
   );
 
   return (

@@ -1,15 +1,16 @@
 "use client";
 
+import { useAppDispatch } from "@/store/hooks";
+import { notificationAdded } from "@/store/slices/notifications-slice";
+import type { ComparisonSlot, Product } from "@/types";
 import {
   createContext,
-  useContext,
-  useReducer,
   useCallback,
+  useContext,
   useMemo,
+  useReducer,
   type ReactNode,
 } from "react";
-import type { Product, ComparisonSlot } from "@/types";
-import { useNotifications } from "./NotificationContext";
 
 const MAX_COMPARE = 3;
 
@@ -26,14 +27,12 @@ type ComparisonAction =
 
 const comparisonReducer = (
   state: ComparisonState,
-  action: ComparisonAction
+  action: ComparisonAction,
 ): ComparisonState => {
   switch (action.type) {
     case "ADD_PRODUCT": {
       if (state.slots.length >= MAX_COMPARE) return state;
-      if (
-        state.slots.some((s) => s.product.id === action.payload.product.id)
-      ) {
+      if (state.slots.some((s) => s.product.id === action.payload.product.id)) {
         return state;
       }
       return { ...state, slots: [...state.slots, action.payload] };
@@ -70,33 +69,42 @@ interface ComparisonContextType extends ComparisonState {
 }
 
 const ComparisonContext = createContext<ComparisonContextType | undefined>(
-  undefined
+  undefined,
 );
 
 export function ComparisonProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(comparisonReducer, initialState);
-  const { addNotification } = useNotifications();
+  const appDispatch = useAppDispatch();
 
   const addToComparison = useCallback(
     (product: Product) => {
       if (state.slots.length >= MAX_COMPARE) {
-        addNotification(
-          "warning",
-          `You can compare up to ${MAX_COMPARE} products at a time`
+        appDispatch(
+          notificationAdded(
+            "warning",
+            `You can compare up to ${MAX_COMPARE} products at a time`,
+          ),
         );
         return;
       }
       if (state.slots.some((s) => s.product.id === product.id)) {
-        addNotification("info", `${product.title} is already in comparison`);
+        appDispatch(
+          notificationAdded(
+            "info",
+            `${product.title} is already in comparison`,
+          ),
+        );
         return;
       }
       dispatch({
         type: "ADD_PRODUCT",
         payload: { product, addedAt: Date.now() },
       });
-      addNotification("success", `${product.title} added to comparison`);
+      appDispatch(
+        notificationAdded("success", `${product.title} added to comparison`),
+      );
     },
-    [state.slots, addNotification]
+    [state.slots, notificationAdded],
   );
 
   const removeFromComparison = useCallback(
@@ -104,13 +112,15 @@ export function ComparisonProvider({ children }: { children: ReactNode }) {
       const slot = state.slots.find((s) => s.product.id === productId);
       dispatch({ type: "REMOVE_PRODUCT", payload: productId });
       if (slot) {
-        addNotification(
-          "info",
-          `${slot.product.title} removed from comparison`
+        appDispatch(
+          notificationAdded(
+            "info",
+            `${slot.product.title} removed from comparison`,
+          ),
         );
       }
     },
-    [state.slots, addNotification]
+    [state.slots, notificationAdded],
   );
 
   const toggleComparison = useCallback(
@@ -121,27 +131,28 @@ export function ComparisonProvider({ children }: { children: ReactNode }) {
         addToComparison(product);
       }
     },
-    [state.slots, addToComparison, removeFromComparison]
+    [state.slots, addToComparison, removeFromComparison],
   );
 
   const clearComparison = useCallback(() => {
     dispatch({ type: "CLEAR_ALL" });
-    addNotification("info", "Comparison cleared");
-  }, [addNotification]);
+    appDispatch(notificationAdded("info", "Comparison cleared"));
+  }, [notificationAdded]);
 
   const isInComparison = useCallback(
-    (productId: number) =>
-      state.slots.some((s) => s.product.id === productId),
-    [state.slots]
+    (productId: number) => state.slots.some((s) => s.product.id === productId),
+    [state.slots],
   );
 
   const openModal = useCallback(() => {
     if (state.slots.length < 2) {
-      addNotification("warning", "Add at least 2 products to compare");
+      appDispatch(
+        notificationAdded("warning", "Add at least 2 products to compare"),
+      );
       return;
     }
     dispatch({ type: "TOGGLE_MODAL", payload: true });
-  }, [state.slots.length, addNotification]);
+  }, [state.slots.length, notificationAdded]);
 
   const closeModal = useCallback(() => {
     dispatch({ type: "TOGGLE_MODAL", payload: false });
@@ -149,12 +160,12 @@ export function ComparisonProvider({ children }: { children: ReactNode }) {
 
   const canAddMore = useMemo(
     () => state.slots.length < MAX_COMPARE,
-    [state.slots.length]
+    [state.slots.length],
   );
 
   const comparisonCount = useMemo(
     () => state.slots.length,
-    [state.slots.length]
+    [state.slots.length],
   );
 
   return (

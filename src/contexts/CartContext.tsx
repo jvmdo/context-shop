@@ -1,15 +1,16 @@
 "use client";
 
+import { useAppDispatch } from "@/store/hooks";
+import { notificationAdded } from "@/store/slices/notifications-slice";
+import type { CartItem, Product } from "@/types";
 import {
   createContext,
-  useContext,
-  useReducer,
   useCallback,
+  useContext,
   useMemo,
+  useReducer,
   type ReactNode,
 } from "react";
-import type { CartItem, Product } from "@/types";
-import { useNotifications } from "./NotificationContext";
 
 interface CartState {
   items: CartItem[];
@@ -28,7 +29,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
   switch (action.type) {
     case "ADD_ITEM": {
       const existingItem = state.items.find(
-        (item) => item.product.id === action.payload.id
+        (item) => item.product.id === action.payload.id,
       );
 
       if (existingItem) {
@@ -37,7 +38,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
           items: state.items.map((item) =>
             item.product.id === action.payload.id
               ? { ...item, quantity: item.quantity + 1 }
-              : item
+              : item,
           ),
         };
       }
@@ -51,9 +52,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
     case "REMOVE_ITEM":
       return {
         ...state,
-        items: state.items.filter(
-          (item) => item.product.id !== action.payload
-        ),
+        items: state.items.filter((item) => item.product.id !== action.payload),
       };
 
     case "UPDATE_QUANTITY": {
@@ -61,7 +60,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         return {
           ...state,
           items: state.items.filter(
-            (item) => item.product.id !== action.payload.productId
+            (item) => item.product.id !== action.payload.productId,
           ),
         };
       }
@@ -71,7 +70,7 @@ const cartReducer = (state: CartState, action: CartAction): CartState => {
         items: state.items.map((item) =>
           item.product.id === action.payload.productId
             ? { ...item, quantity: action.payload.quantity }
-            : item
+            : item,
         ),
       };
     }
@@ -102,28 +101,30 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(cartReducer, initialState);
-  const { addNotification } = useNotifications();
+  const appDispatch = useAppDispatch();
 
   const totalItems = useMemo(
     () => state.items.reduce((sum, item) => sum + item.quantity, 0),
-    [state.items]
+    [state.items],
   );
 
   const totalPrice = useMemo(
     () =>
       state.items.reduce(
         (sum, item) => sum + item.product.price * item.quantity,
-        0
+        0,
       ),
-    [state.items]
+    [state.items],
   );
 
   const addToCart = useCallback(
     (product: Product) => {
       dispatch({ type: "ADD_ITEM", payload: product });
-      addNotification("success", `${product.title} added to cart!`);
+      appDispatch(
+        notificationAdded("success", `${product.title} added to cart!`),
+      );
     },
-    [addNotification]
+    [notificationAdded],
   );
 
   const removeFromCart = useCallback(
@@ -131,31 +132,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const item = state.items.find((i) => i.product.id === productId);
       dispatch({ type: "REMOVE_ITEM", payload: productId });
       if (item) {
-        addNotification("info", `${item.product.title} removed from cart`);
+        appDispatch(
+          notificationAdded("info", `${item.product.title} removed from cart`),
+        );
       }
     },
-    [addNotification, state.items]
+    [notificationAdded, state.items],
   );
 
-  const updateQuantity = useCallback(
-    (productId: number, quantity: number) => {
-      dispatch({
-        type: "UPDATE_QUANTITY",
-        payload: { productId, quantity },
-      });
-    },
-    []
-  );
+  const updateQuantity = useCallback((productId: number, quantity: number) => {
+    dispatch({
+      type: "UPDATE_QUANTITY",
+      payload: { productId, quantity },
+    });
+  }, []);
 
   const clearCart = useCallback(() => {
     dispatch({ type: "CLEAR_CART" });
-    addNotification("info", "Cart cleared");
-  }, [addNotification]);
+    appDispatch(notificationAdded("info", "Cart cleared"));
+  }, [notificationAdded]);
 
   const isInCart = useCallback(
     (productId: number) =>
       state.items.some((item) => item.product.id === productId),
-    [state.items]
+    [state.items],
   );
 
   return (
