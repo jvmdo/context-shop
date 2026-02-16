@@ -10,18 +10,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { useProducts } from "@/contexts/ProductsContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  filterProductsByCategory,
+  filterProductsByPriceRange,
+  resetFilters,
+  selectCategories,
+  selectProductsFilters,
+  sortProductsBy,
+} from "@/store/slices/products-slice";
+import type { ProductFilters } from "@/types";
 import { X } from "lucide-react";
 
 export function ProductFilters() {
-  const {
-    categories,
-    filters,
-    setCategory,
-    setPriceRange,
-    setSort,
-    resetFilters,
-  } = useProducts();
+  const dispatch = useAppDispatch();
+  const filters = useAppSelector(selectProductsFilters);
+  const categories = useAppSelector(selectCategories);
 
   const hasActiveFilters =
     filters.category !== null ||
@@ -37,7 +41,7 @@ export function ProductFilters() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={resetFilters}
+            onClick={() => dispatch(resetFilters())}
             className="text-muted-foreground hover:text-foreground"
           >
             <X className="h-4 w-4 mr-1" />
@@ -52,7 +56,7 @@ export function ProductFilters() {
           <Select
             value={filters.category || "all"}
             onValueChange={(value) =>
-              setCategory(value === "all" ? null : value)
+              dispatch(filterProductsByCategory(value === "all" ? null : value))
             }
           >
             <SelectTrigger>
@@ -81,14 +85,21 @@ export function ProductFilters() {
             max={1000}
             step={10}
             value={[filters.minPrice, filters.maxPrice]}
-            onValueChange={([min, max]) => setPriceRange(min, max)}
+            onValueChange={([minPrice, maxPrice]) =>
+              dispatch(filterProductsByPriceRange({ minPrice, maxPrice }))
+            }
             className="py-2"
           />
         </div>
 
         <div className="space-y-3">
           <Label className="text-sm font-medium">Sort By</Label>
-          <Select value={filters.sortBy} onValueChange={setSort}>
+          <Select
+            value={filters.sortBy}
+            onValueChange={(value: ProductFilters["sortBy"]) => {
+              dispatch(sortProductsBy(value));
+            }}
+          >
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>

@@ -5,10 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCart } from "@/contexts/CartContext";
 import { useComparison } from "@/contexts/ComparisonContext";
-import { useProducts } from "@/contexts/ProductsContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout, selectAuthUser } from "@/store/slices/auth-slice";
+import {
+  filterProductsBySearchQuery,
+  selectProductsFilters,
+} from "@/store/slices/products-slice";
 import {
   GitCompareArrows,
   Heart,
@@ -28,9 +31,9 @@ import { WishlistSidebar } from "./WishlistSidebar";
 export function Header() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectAuthUser);
+  const filters = useAppSelector(selectProductsFilters);
   const { totalItems } = useCart();
   const { items: wishlistItems } = useWishlist();
-  const { setSearch, filters } = useProducts();
   const { comparisonCount } = useComparison();
 
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -86,7 +89,9 @@ export function Header() {
                   placeholder="Search products..."
                   className="pl-9 bg-secondary border-0"
                   value={filters.searchQuery}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(e) =>
+                    dispatch(filterProductsBySearchQuery(e.target.value))
+                  }
                 />
               </div>
             </div>
@@ -180,7 +185,9 @@ export function Header() {
                 placeholder="Search products..."
                 className="pl-9 bg-secondary border-0"
                 value={filters.searchQuery}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) =>
+                  dispatch(filterProductsBySearchQuery(e.target.value))
+                }
               />
             </div>
           </div>

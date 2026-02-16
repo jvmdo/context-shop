@@ -22,7 +22,7 @@ const AUTOPLAY_INTERVAL = 4000;
 
 export function FeaturedCarousel() {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
   const { addToCart } = useCart();
@@ -136,7 +136,8 @@ export function FeaturedCarousel() {
               <Image
                 src={current.image || "/placeholder.svg"}
                 alt={current.title}
-                fill
+                fill={true}
+                loading="eager"
                 className="object-cover p-6 group-hover:scale-105 transition-transform duration-500"
               />
               <Badge className="absolute top-4 left-4 bg-accent text-accent-foreground capitalize">

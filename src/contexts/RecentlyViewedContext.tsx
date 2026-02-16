@@ -1,15 +1,15 @@
 "use client";
 
+import { useAppSelector } from "@/store/hooks";
+import { selectRecentlyViewedProducts } from "@/store/slices/products-slice";
+import type { Product, RecentlyViewedEntry } from "@/types";
 import {
   createContext,
+  useCallback,
   useContext,
   useReducer,
-  useCallback,
-  useMemo,
   type ReactNode,
 } from "react";
-import type { Product, RecentlyViewedEntry } from "@/types";
-import { useProducts } from "./ProductsContext";
 
 const MAX_RECENT = 8;
 
@@ -23,12 +23,12 @@ type RecentlyViewedAction =
 
 const recentlyViewedReducer = (
   state: RecentlyViewedState,
-  action: RecentlyViewedAction
+  action: RecentlyViewedAction,
 ): RecentlyViewedState => {
   switch (action.type) {
     case "VIEW_PRODUCT": {
       const filtered = state.entries.filter(
-        (e) => e.productId !== action.payload.productId
+        (e) => e.productId !== action.payload.productId,
       );
       const updated = [
         {
@@ -60,11 +60,12 @@ const RecentlyViewedContext = createContext<
   RecentlyViewedContextType | undefined
 >(undefined);
 
-export function RecentlyViewedProvider({
-  children,
-}: { children: ReactNode }) {
+export function RecentlyViewedProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(recentlyViewedReducer, initialState);
-  const { getProductById } = useProducts();
+  const productIds = state.entries.map(({ productId }) => productId);
+  const recentProducts = useAppSelector((state) =>
+    selectRecentlyViewedProducts(state, productIds),
+  );
 
   const trackView = useCallback((productId: number) => {
     dispatch({
@@ -77,11 +78,11 @@ export function RecentlyViewedProvider({
     dispatch({ type: "CLEAR_HISTORY" });
   }, []);
 
-  const recentProducts = useMemo(() => {
-    return state.entries
-      .map((entry) => getProductById(entry.productId))
-      .filter((p): p is Product => p !== undefined);
-  }, [state.entries, getProductById]);
+  // const recentProducts = useMemo(() => {
+  //   return state.entries
+  //     .map((entry) => products.find((p) => p.id === entry.productId))
+  //     .filter((p): p is Product => p !== undefined);
+  // }, [state.entries, products]);
 
   return (
     <RecentlyViewedContext.Provider
@@ -101,7 +102,7 @@ export function useRecentlyViewed() {
   const context = useContext(RecentlyViewedContext);
   if (!context) {
     throw new Error(
-      "useRecentlyViewed must be used within a RecentlyViewedProvider"
+      "useRecentlyViewed must be used within a RecentlyViewedProvider",
     );
   }
   return context;

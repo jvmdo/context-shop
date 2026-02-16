@@ -33,14 +33,15 @@ export function ProductCard({ product }: ProductCardProps) {
         <div className="relative aspect-square bg-secondary">
           <button
             type="button"
-            className="w-full h-full cursor-pointer"
+            className="w-full h-full cursor-pointer relative"
             onClick={() => setIsDetailOpen(true)}
             aria-label={`View details for ${product.title}`}
           >
             <Image
               src={product.image || "/placeholder.svg"}
               alt={product.title}
-              fill
+              fill={true}
+              loading="eager"
               className="object-cover p-4 group-hover:scale-105 transition-transform duration-300"
             />
           </button>

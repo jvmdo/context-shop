@@ -1,22 +1,31 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { useProducts } from "@/contexts/ProductsContext";
-import { ProductCard } from "./ProductCard";
+import { Button } from "@/components/ui/button";
+import { useAppSelector } from "@/store/hooks";
 import {
-  Loader2,
-  PackageSearch,
+  selectProducts,
+  selectProductsError,
+  selectProductsFilters,
+  selectProductsStatus,
+} from "@/store/slices/products-slice";
+import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Loader2,
+  PackageSearch,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useMemo, useState } from "react";
+import { ProductCard } from "./ProductCard";
 
 const ITEMS_PER_PAGE = 9;
 
 export function ProductGrid() {
-  const { filteredProducts, isLoading, error, filters } = useProducts();
+  const filteredProducts = useAppSelector(selectProducts);
+  const filters = useAppSelector(selectProductsFilters);
+  const productsStatus = useAppSelector(selectProductsStatus);
+  const error = useAppSelector(selectProductsError);
   const [currentPage, setCurrentPage] = useState(1);
 
   // Reset to page 1 whenever filters change
@@ -60,7 +69,7 @@ export function ProductGrid() {
     return pages;
   }, [totalPages, safePage]);
 
-  if (isLoading) {
+  if (productsStatus === "pending") {
     return (
       <div className="flex flex-col items-center justify-center py-20">
         <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
@@ -69,7 +78,7 @@ export function ProductGrid() {
     );
   }
 
-  if (error) {
+  if (productsStatus === "failed") {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <div className="rounded-full bg-destructive/10 p-6 mb-4">
