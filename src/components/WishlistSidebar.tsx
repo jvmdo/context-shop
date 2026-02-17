@@ -8,8 +8,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useCart } from "@/contexts/CartContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import { Product } from "@/types";
 import { Heart, ShoppingCart, Trash2 } from "lucide-react";
 import Image from "next/image";
 
@@ -19,13 +21,7 @@ interface WishlistSidebarProps {
 }
 
 export function WishlistSidebar({ open, onOpenChange }: WishlistSidebarProps) {
-  const { items, removeFromWishlist, clearWishlist } = useWishlist();
-  const { addToCart, isInCart } = useCart();
-
-  const handleMoveToCart = (product: (typeof items)[0]) => {
-    addToCart(product);
-    removeFromWishlist(product.id);
-  };
+  const { items, clearWishlist } = useWishlist();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -54,57 +50,7 @@ export function WishlistSidebar({ open, onOpenChange }: WishlistSidebarProps) {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto py-4 -mx-6 px-6">
-              <div className="space-y-4">
-                {items.map((product) => (
-                  <div
-                    key={product.id}
-                    className="flex gap-4 pb-4 border-b border-border"
-                  >
-                    <div className="relative h-20 w-20 rounded-lg overflow-hidden bg-secondary shrink-0">
-                      <Image
-                        src={product.image || "/placeholder.svg"}
-                        alt={product.title}
-                        fill
-                        className="object-cover p-2"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-sm line-clamp-2 text-foreground">
-                        {product.title}
-                      </h4>
-                      <p className="text-accent font-semibold mt-1">
-                        ${product.price.toFixed(2)}
-                      </p>
-                      <div className="flex items-center gap-2 mt-2">
-                        {isInCart(product.id) ? (
-                          <span className="text-xs text-success">In cart</span>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-xs bg-transparent"
-                            onClick={() => handleMoveToCart(product)}
-                          >
-                            <ShoppingCart className="h-3 w-3 mr-1" />
-                            Add to Cart
-                          </Button>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 ml-auto text-muted-foreground hover:text-destructive"
-                          onClick={() => removeFromWishlist(product.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
+            <WishlistItems />
             <div className="border-t border-border pt-4">
               <Button
                 variant="outline"
@@ -118,5 +64,75 @@ export function WishlistSidebar({ open, onOpenChange }: WishlistSidebarProps) {
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+function WishlistItems() {
+  const { items, removeFromWishlist } = useWishlist();
+
+  return (
+    <div className="flex-1 overflow-y-auto py-4 -mx-6 px-6">
+      <div className="space-y-4">
+        {items.map((product) => (
+          <div
+            key={product.id}
+            className="flex gap-4 pb-4 border-b border-border"
+          >
+            <div className="relative h-20 w-20 rounded-lg overflow-hidden bg-secondary shrink-0">
+              <Image
+                src={product.image || "/placeholder.svg"}
+                alt={product.title}
+                fill
+                className="object-cover p-2"
+              />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="font-medium text-sm line-clamp-2 text-foreground">
+                {product.title}
+              </h4>
+              <p className="text-accent font-semibold mt-1">
+                ${product.price.toFixed(2)}
+              </p>
+              <div className="flex items-center gap-2 mt-2">
+                <AddToCartButton product={product} />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 ml-auto text-muted-foreground hover:text-destructive"
+                  onClick={() => removeFromWishlist(product.id)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AddToCartButton({ product }: { product: Product }) {
+  const { removeFromWishlist } = useWishlist();
+  const dispatch = useAppDispatch();
+  const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
+
+  const handleMoveToCart = (product: Product) => {
+    dispatch(addToCart(product));
+    removeFromWishlist(product.id);
+  };
+
+  return isInCart ? (
+    <span className="text-xs text-success">In cart</span>
+  ) : (
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-7 text-xs bg-transparent"
+      onClick={() => handleMoveToCart(product)}
+    >
+      <ShoppingCart className="h-3 w-3 mr-1" />
+      Add to Cart
+    </Button>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { CartProvider } from "@/contexts/CartContext";
 import { CheckoutProvider } from "@/contexts/CheckoutContext";
 import { ComparisonProvider } from "@/contexts/ComparisonContext";
 import { RecentlyViewedProvider } from "@/contexts/RecentlyViewedContext";
@@ -16,17 +15,15 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <ReduxProvider store={store}>
-      <CartProvider>
-        <WishlistProvider>
-          <CheckoutProvider>
-            <ComparisonProvider>
-              <RecentlyViewedProvider>
-                <ReviewsProvider>{children}</ReviewsProvider>
-              </RecentlyViewedProvider>
-            </ComparisonProvider>
-          </CheckoutProvider>
-        </WishlistProvider>
-      </CartProvider>
+      <WishlistProvider>
+        <CheckoutProvider>
+          <ComparisonProvider>
+            <RecentlyViewedProvider>
+              <ReviewsProvider>{children}</ReviewsProvider>
+            </RecentlyViewedProvider>
+          </ComparisonProvider>
+        </CheckoutProvider>
+      </WishlistProvider>
     </ReduxProvider>
   );
 }

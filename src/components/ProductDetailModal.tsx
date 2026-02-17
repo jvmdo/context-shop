@@ -11,13 +11,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCart } from "@/contexts/CartContext";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
 import { useReviews } from "@/contexts/ReviewsContext";
 import { useWishlist } from "@/contexts/WishlistContext";
-import { useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAuthUser } from "@/store/slices/auth-slice";
+import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
 import type { Product } from "@/types";
 import {
   GitCompareArrows,
@@ -41,7 +41,6 @@ export function ProductDetailModal({
   open,
   onOpenChange,
 }: ProductDetailModalProps) {
-  const { addToCart, isInCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { toggleComparison, isInComparison, canAddMore } = useComparison();
   const { trackView } = useRecentlyViewed();
@@ -67,7 +66,6 @@ export function ProductDetailModal({
 
   if (!product) return null;
 
-  const inCart = isInCart(product.id);
   const inWishlist = isInWishlist(product.id);
   const inComparison = isInComparison(product.id);
   const reviews = getReviewsForProduct(product.id);
@@ -136,14 +134,7 @@ export function ProductDetailModal({
             </Badge>
 
             <div className="flex flex-col gap-2 mt-auto">
-              <Button
-                className="w-full gap-2"
-                variant={inCart ? "secondary" : "default"}
-                onClick={() => addToCart(product)}
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {inCart ? "Add Another" : "Add to Cart"}
-              </Button>
+              <AddToCartButton product={product} />
 
               <div className="grid grid-cols-2 gap-2">
                 <Button
@@ -293,5 +284,21 @@ export function ProductDetailModal({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function AddToCartButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
+
+  return (
+    <Button
+      className="w-full gap-2"
+      variant={isInCart ? "secondary" : "default"}
+      onClick={() => dispatch(addToCart(product))}
+    >
+      <ShoppingCart className="h-4 w-4" />
+      {isInCart ? "Add Another" : "Add to Cart"}
+    </Button>
   );
 }

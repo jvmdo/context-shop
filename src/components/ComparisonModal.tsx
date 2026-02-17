@@ -8,9 +8,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useCart } from "@/contexts/CartContext";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import { Product } from "@/types";
 import { Heart, ShoppingCart, Star, X } from "lucide-react";
 import Image from "next/image";
 
@@ -21,8 +23,6 @@ interface ComparisonModalProps {
 
 export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
   const { slots, removeFromComparison, clearComparison } = useComparison();
-  const { addToCart, isInCart } = useCart();
-  const { toggleWishlist, isInWishlist } = useWishlist();
 
   const handleClose = () => onOpenChange(false);
 
@@ -146,36 +146,9 @@ export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
                   <td className="p-3 text-sm font-medium text-muted-foreground">
                     Actions
                   </td>
-                  {slots.map((slot) => {
-                    const inCart = isInCart(slot.product.id);
-                    const inWishlist = isInWishlist(slot.product.id);
-                    return (
-                      <td key={slot.product.id} className="p-3">
-                        <div className="flex flex-col items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant={inCart ? "secondary" : "default"}
-                            className="w-full gap-1"
-                            onClick={() => addToCart(slot.product)}
-                          >
-                            <ShoppingCart className="h-3.5 w-3.5" />
-                            {inCart ? "In Cart" : "Add"}
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className={`w-full gap-1 bg-transparent ${inWishlist ? "text-accent border-accent" : ""}`}
-                            onClick={() => toggleWishlist(slot.product)}
-                          >
-                            <Heart
-                              className={`h-3.5 w-3.5 ${inWishlist ? "fill-current" : ""}`}
-                            />
-                            {inWishlist ? "Saved" : "Wishlist"}
-                          </Button>
-                        </div>
-                      </td>
-                    );
-                  })}
+                  {slots.map(({ product }) => (
+                    <ProductSlot key={product.id} product={product} />
+                  ))}
                 </tr>
               </tbody>
             </table>
@@ -194,5 +167,40 @@ export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ProductSlot({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
+  const { toggleWishlist, isInWishlist } = useWishlist();
+
+  const inWishlist = isInWishlist(product.id);
+
+  return (
+    <td key={product.id} className="p-3">
+      <div className="flex flex-col items-center gap-2">
+        <Button
+          size="sm"
+          variant={isInCart ? "secondary" : "default"}
+          className="w-full gap-1"
+          onClick={() => dispatch(addToCart(product))}
+        >
+          <ShoppingCart className="h-3.5 w-3.5" />
+          {isInCart ? "In Cart" : "Add"}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className={`w-full gap-1 bg-transparent ${inWishlist ? "text-accent border-accent" : ""}`}
+          onClick={() => toggleWishlist(product)}
+        >
+          <Heart
+            className={`h-3.5 w-3.5 ${inWishlist ? "fill-current" : ""}`}
+          />
+          {inWishlist ? "Saved" : "Wishlist"}
+        </Button>
+      </div>
+    </td>
   );
 }

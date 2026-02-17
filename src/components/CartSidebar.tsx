@@ -8,8 +8,15 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  clearCart,
+  removeFromCart,
+  selectCartItems,
+  selectCartTotalPrice,
+  updateCartItemQuantity,
+} from "@/store/slices/cart-slice";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -21,8 +28,9 @@ interface CartSidebarProps {
 }
 
 export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
-  const { items, totalPrice, updateQuantity, removeFromCart, clearCart } =
-    useCart();
+  const dispatch = useAppDispatch();
+  const items = useAppSelector(selectCartItems);
+  const totalPrice = useAppSelector(selectCartTotalPrice);
   const { startCheckout, step } = useCheckout();
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
@@ -89,7 +97,12 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                             size="icon"
                             className="h-7 w-7 bg-transparent"
                             onClick={() =>
-                              updateQuantity(item.product.id, item.quantity - 1)
+                              dispatch(
+                                updateCartItemQuantity({
+                                  productId: item.product.id,
+                                  quantity: item.quantity - 1,
+                                }),
+                              )
                             }
                           >
                             <Minus className="h-3 w-3" />
@@ -102,7 +115,12 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                             size="icon"
                             className="h-7 w-7 bg-transparent"
                             onClick={() =>
-                              updateQuantity(item.product.id, item.quantity + 1)
+                              dispatch(
+                                updateCartItemQuantity({
+                                  productId: item.product.id,
+                                  quantity: item.quantity + 1,
+                                }),
+                              )
                             }
                           >
                             <Plus className="h-3 w-3" />
@@ -111,7 +129,9 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7 ml-auto text-muted-foreground hover:text-destructive"
-                            onClick={() => removeFromCart(item.product.id)}
+                            onClick={() =>
+                              dispatch(removeFromCart(item.product.id))
+                            }
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -133,7 +153,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                 <Button
                   variant="outline"
                   className="w-full bg-transparent"
-                  onClick={clearCart}
+                  onClick={() => dispatch(clearCart())}
                 >
                   Clear Cart
                 </Button>

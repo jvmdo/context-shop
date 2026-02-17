@@ -10,10 +10,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useCart } from "@/contexts/CartContext";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { useAppSelector } from "@/store/hooks";
 import { selectAuthUser } from "@/store/slices/auth-slice";
+import {
+  selectCartItems,
+  selectCartTotalPrice,
+} from "@/store/slices/cart-slice";
 import {
   ArrowLeft,
   ArrowRight,
@@ -41,7 +44,8 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
     placeOrder,
     resetCheckout,
   } = useCheckout();
-  const { items: cartItems, totalPrice } = useCart();
+  const cartItems = useAppSelector(selectCartItems);
+  const totalPrice = useAppSelector(selectCartTotalPrice);
   const user = useAppSelector(selectAuthUser);
 
   const handleClose = () => {

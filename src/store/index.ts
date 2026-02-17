@@ -1,5 +1,6 @@
 import { listenerMiddleware } from "@/store/listener-middleware";
 import authReducer from "@/store/slices/auth-slice";
+import cartReducer from "@/store/slices/cart-slice";
 import notificationsReducer from "@/store/slices/notifications-slice";
 import productsReducer from "@/store/slices/products-slice";
 import { configureStore } from "@reduxjs/toolkit";
@@ -9,6 +10,7 @@ export const store = configureStore({
     notifications: notificationsReducer,
     auth: authReducer,
     products: productsReducer,
+    cart: cartReducer,
   },
   middleware: (getDefaultMiddleware) => {
     return getDefaultMiddleware().prepend(listenerMiddleware.middleware);

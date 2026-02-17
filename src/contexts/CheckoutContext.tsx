@@ -1,6 +1,12 @@
 "use client";
 
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { selectAuthUser } from "@/store/slices/auth-slice";
+import {
+  clearCart,
+  selectCartItems,
+  selectCartTotalPrice,
+} from "@/store/slices/cart-slice";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import type { CartItem, CheckoutStep, Order, ShippingInfo } from "@/types";
 import {
@@ -11,8 +17,6 @@ import {
   useReducer,
   type ReactNode,
 } from "react";
-import { useCart } from "./CartContext";
-import { selectAuthUser } from "@/store/slices/auth-slice";
 
 interface CheckoutState {
   step: CheckoutStep;
@@ -92,9 +96,10 @@ const CheckoutContext = createContext<CheckoutContextType | undefined>(
 export function CheckoutProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(checkoutReducer, initialState);
 
-  const { items: cartItems, totalPrice, clearCart } = useCart();
   const user = useAppSelector(selectAuthUser);
   const appDispatch = useAppDispatch();
+  const cartItems = useAppSelector(selectCartItems);
+  const totalPrice = useAppSelector(selectCartTotalPrice);
 
   const startCheckout = useCallback(() => {
     if (!user) {
@@ -136,7 +141,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
         placedAt: Date.now(),
       };
       dispatch({ type: "PROCESS_SUCCESS", payload: order });
-      clearCart();
+      appDispatch(clearCart());
       appDispatch(
         notificationAdded("success", `Order ${order.id} placed successfully!`),
       );

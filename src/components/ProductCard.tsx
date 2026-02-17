@@ -3,9 +3,10 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useCart } from "@/contexts/CartContext";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useWishlist } from "@/contexts/WishlistContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
 import type { Product } from "@/types";
 import { GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
 import Image from "next/image";
@@ -18,12 +19,10 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { addToCart, isInCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { toggleComparison, isInComparison, canAddMore } = useComparison();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  const inCart = isInCart(product.id);
   const inWishlist = isInWishlist(product.id);
   const inComparison = isInComparison(product.id);
 
@@ -105,15 +104,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <span className="text-lg font-bold text-accent">
               ${product.price.toFixed(2)}
             </span>
-            <Button
-              size="sm"
-              variant={inCart ? "secondary" : "default"}
-              onClick={() => addToCart(product)}
-              className="gap-1"
-            >
-              <ShoppingCart className="h-3.5 w-3.5" />
-              {inCart ? "Add More" : "Add"}
-            </Button>
+            <AddToCartButton product={product} />
           </div>
         </CardContent>
       </Card>
@@ -124,5 +115,22 @@ export function ProductCard({ product }: ProductCardProps) {
         onOpenChange={setIsDetailOpen}
       />
     </>
+  );
+}
+
+function AddToCartButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
+
+  return (
+    <Button
+      size="sm"
+      variant={isInCart ? "secondary" : "default"}
+      onClick={() => dispatch(addToCart(product))}
+      className="gap-1"
+    >
+      <ShoppingCart className="h-3.5 w-3.5" />
+      {isInCart ? "Add More" : "Add"}
+    </Button>
   );
 }

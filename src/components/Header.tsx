@@ -3,11 +3,11 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useCart } from "@/contexts/CartContext";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout, selectAuthUser } from "@/store/slices/auth-slice";
+import { selectCartTotalItems } from "@/store/slices/cart-slice";
 import {
   filterProductsBySearchQuery,
   selectProductsFilters,
@@ -32,7 +32,7 @@ export function Header() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectAuthUser);
   const filters = useAppSelector(selectProductsFilters);
-  const { totalItems } = useCart();
+  const totalItems = useAppSelector(selectCartTotalItems);
   const { items: wishlistItems } = useWishlist();
   const { comparisonCount } = useComparison();
 

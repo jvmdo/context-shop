@@ -6,17 +6,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useCart } from "@/contexts/CartContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useComparison } from "@/contexts/ComparisonContext";
-import {
-  Eye,
-  ShoppingCart,
-  Heart,
-  GitCompareArrows,
-  Star,
-} from "lucide-react";
+import { useWishlist } from "@/contexts/WishlistContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
 import type { Product } from "@/types";
+import { Eye, GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
 
 interface QuickViewProps {
   product: Product;
@@ -24,11 +19,12 @@ interface QuickViewProps {
 }
 
 export function QuickView({ product, onOpenDetail }: QuickViewProps) {
-  const { addToCart, isInCart } = useCart();
+  const dispatch = useAppDispatch();
+  const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
+
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { toggleComparison, isInComparison, canAddMore } = useComparison();
 
-  const inCart = isInCart(product.id);
   const inWishlist = isInWishlist(product.id);
   const inComparison = isInComparison(product.id);
 
@@ -72,11 +68,11 @@ export function QuickView({ product, onOpenDetail }: QuickViewProps) {
             <Button
               size="sm"
               className="w-full gap-1"
-              variant={inCart ? "secondary" : "default"}
-              onClick={() => addToCart(product)}
+              variant={isInCart ? "secondary" : "default"}
+              onClick={() => dispatch(addToCart(product))}
             >
               <ShoppingCart className="h-3.5 w-3.5" />
-              {inCart ? "Add More" : "Add to Cart"}
+              {isInCart ? "Add More" : "Add to Cart"}
             </Button>
 
             <div className="grid grid-cols-2 gap-2">
@@ -89,9 +85,7 @@ export function QuickView({ product, onOpenDetail }: QuickViewProps) {
                 <Heart
                   className={`h-3 w-3 ${inWishlist ? "fill-current" : ""}`}
                 />
-                <span className="text-xs">
-                  {inWishlist ? "Saved" : "Save"}
-                </span>
+                <span className="text-xs">{inWishlist ? "Saved" : "Save"}</span>
               </Button>
               <Button
                 size="sm"
