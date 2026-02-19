@@ -7,9 +7,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useComparison } from "@/contexts/ComparisonContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  selectIsInWishlist,
+  wishlistItemToggled,
+} from "@/store/slices/wishlist-slice";
 import type { Product } from "@/types";
 import { Eye, GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
 
@@ -22,10 +25,8 @@ export function QuickView({ product, onOpenDetail }: QuickViewProps) {
   const dispatch = useAppDispatch();
   const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
 
-  const { toggleWishlist, isInWishlist } = useWishlist();
   const { toggleComparison, isInComparison, canAddMore } = useComparison();
 
-  const inWishlist = isInWishlist(product.id);
   const inComparison = isInComparison(product.id);
 
   return (
@@ -76,17 +77,7 @@ export function QuickView({ product, onOpenDetail }: QuickViewProps) {
             </Button>
 
             <div className="grid grid-cols-2 gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                className={`gap-1 bg-transparent ${inWishlist ? "text-accent border-accent" : ""}`}
-                onClick={() => toggleWishlist(product)}
-              >
-                <Heart
-                  className={`h-3 w-3 ${inWishlist ? "fill-current" : ""}`}
-                />
-                <span className="text-xs">{inWishlist ? "Saved" : "Save"}</span>
-              </Button>
+              <AddToWishlistButton product={product} />
               <Button
                 size="sm"
                 variant="outline"
@@ -114,5 +105,24 @@ export function QuickView({ product, onOpenDetail }: QuickViewProps) {
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+function AddToWishlistButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const isInWishlist = useAppSelector((state) =>
+    selectIsInWishlist(state, product.id),
+  );
+
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className={`gap-1 bg-transparent ${isInWishlist ? "text-accent border-accent" : ""}`}
+      onClick={() => dispatch(wishlistItemToggled(product))}
+    >
+      <Heart className={`h-3 w-3 ${isInWishlist ? "fill-current" : ""}`} />
+      <span className="text-xs">{isInWishlist ? "Saved" : "Save"}</span>
+    </Button>
   );
 }

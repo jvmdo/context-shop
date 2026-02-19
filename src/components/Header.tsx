@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useComparison } from "@/contexts/ComparisonContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout, selectAuthUser } from "@/store/slices/auth-slice";
 import { selectCartTotalItems } from "@/store/slices/cart-slice";
@@ -12,6 +11,7 @@ import {
   filterProductsBySearchQuery,
   selectProductsFilters,
 } from "@/store/slices/products-slice";
+import { selectWishlistItems } from "@/store/slices/wishlist-slice";
 import {
   GitCompareArrows,
   Heart,
@@ -33,7 +33,7 @@ export function Header() {
   const user = useAppSelector(selectAuthUser);
   const filters = useAppSelector(selectProductsFilters);
   const totalItems = useAppSelector(selectCartTotalItems);
-  const { items: wishlistItems } = useWishlist();
+  const wishlistItems = useAppSelector(selectWishlistItems);
   const { comparisonCount } = useComparison();
 
   const [isLoginOpen, setIsLoginOpen] = useState(false);

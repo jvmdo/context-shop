@@ -9,9 +9,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useComparison } from "@/contexts/ComparisonContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  selectIsInWishlist,
+  wishlistItemToggled,
+} from "@/store/slices/wishlist-slice";
 import { Product } from "@/types";
 import { Heart, ShoppingCart, Star, X } from "lucide-react";
 import Image from "next/image";
@@ -173,9 +176,9 @@ export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
 function ProductSlot({ product }: { product: Product }) {
   const dispatch = useAppDispatch();
   const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
-  const { toggleWishlist, isInWishlist } = useWishlist();
-
-  const inWishlist = isInWishlist(product.id);
+  const isInWishlist = useAppSelector((state) =>
+    selectIsInWishlist(state, product.id),
+  );
 
   return (
     <td key={product.id} className="p-3">
@@ -192,13 +195,13 @@ function ProductSlot({ product }: { product: Product }) {
         <Button
           size="sm"
           variant="outline"
-          className={`w-full gap-1 bg-transparent ${inWishlist ? "text-accent border-accent" : ""}`}
-          onClick={() => toggleWishlist(product)}
+          className={`w-full gap-1 bg-transparent ${isInWishlist ? "text-accent border-accent" : ""}`}
+          onClick={() => dispatch(wishlistItemToggled(product))}
         >
           <Heart
-            className={`h-3.5 w-3.5 ${inWishlist ? "fill-current" : ""}`}
+            className={`h-3.5 w-3.5 ${isInWishlist ? "fill-current" : ""}`}
           />
-          {inWishlist ? "Saved" : "Wishlist"}
+          {isInWishlist ? "Saved" : "Wishlist"}
         </Button>
       </div>
     </td>

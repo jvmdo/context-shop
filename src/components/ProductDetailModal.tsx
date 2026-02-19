@@ -14,10 +14,13 @@ import { Label } from "@/components/ui/label";
 import { useComparison } from "@/contexts/ComparisonContext";
 import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
 import { useReviews } from "@/contexts/ReviewsContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAuthUser } from "@/store/slices/auth-slice";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  selectIsInWishlist,
+  wishlistItemToggled,
+} from "@/store/slices/wishlist-slice";
 import type { Product } from "@/types";
 import {
   GitCompareArrows,
@@ -41,7 +44,6 @@ export function ProductDetailModal({
   open,
   onOpenChange,
 }: ProductDetailModalProps) {
-  const { toggleWishlist, isInWishlist } = useWishlist();
   const { toggleComparison, isInComparison, canAddMore } = useComparison();
   const { trackView } = useRecentlyViewed();
   const {
@@ -66,7 +68,6 @@ export function ProductDetailModal({
 
   if (!product) return null;
 
-  const inWishlist = isInWishlist(product.id);
   const inComparison = isInComparison(product.id);
   const reviews = getReviewsForProduct(product.id);
   const avgRating = getAverageRating(product.id);
@@ -137,16 +138,7 @@ export function ProductDetailModal({
               <AddToCartButton product={product} />
 
               <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="outline"
-                  className={`gap-2 bg-transparent ${inWishlist ? "text-accent border-accent" : ""}`}
-                  onClick={() => toggleWishlist(product)}
-                >
-                  <Heart
-                    className={`h-4 w-4 ${inWishlist ? "fill-current" : ""}`}
-                  />
-                  {inWishlist ? "Saved" : "Wishlist"}
-                </Button>
+                <AddToWishlistButton product={product} />
 
                 <Button
                   variant="outline"
@@ -299,6 +291,24 @@ function AddToCartButton({ product }: { product: Product }) {
     >
       <ShoppingCart className="h-4 w-4" />
       {isInCart ? "Add Another" : "Add to Cart"}
+    </Button>
+  );
+}
+
+function AddToWishlistButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const isInWishlist = useAppSelector((state) =>
+    selectIsInWishlist(state, product.id),
+  );
+
+  return (
+    <Button
+      variant="outline"
+      className={`gap-2 bg-transparent ${isInWishlist ? "text-accent border-accent" : ""}`}
+      onClick={() => dispatch(wishlistItemToggled(product))}
+    >
+      <Heart className={`h-4 w-4 ${isInWishlist ? "fill-current" : ""}`} />
+      {isInWishlist ? "Saved" : "Wishlist"}
     </Button>
   );
 }

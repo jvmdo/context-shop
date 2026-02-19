@@ -10,13 +10,13 @@ import {
 } from "@/components/ui/sheet";
 import { useCheckout } from "@/contexts/CheckoutContext";
 import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout, selectAuthUser } from "@/store/slices/auth-slice";
 import {
   selectCartTotalItems,
   selectCartTotalPrice,
 } from "@/store/slices/cart-slice";
+import { selectWishlistItems } from "@/store/slices/wishlist-slice";
 import {
   ChevronRight,
   Clock,
@@ -42,13 +42,13 @@ export function UserProfile({
   onOpenWishlist,
   onOpenRecentlyViewed,
 }: UserProfileProps) {
-  const { items: wishlistItems } = useWishlist();
   const { orders, orderCount } = useCheckout();
   const { recentProducts } = useRecentlyViewed();
   const user = useAppSelector(selectAuthUser);
   const dispatch = useAppDispatch();
   const totalItems = useAppSelector(selectCartTotalItems);
   const totalPrice = useAppSelector(selectCartTotalPrice);
+  const wishlistItems = useAppSelector(selectWishlistItems);
 
   if (!user) return null;
 

@@ -4,9 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useComparison } from "@/contexts/ComparisonContext";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  selectIsInWishlist,
+  wishlistItemToggled,
+} from "@/store/slices/wishlist-slice";
 import type { Product } from "@/types";
 import { GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
 import Image from "next/image";
@@ -19,11 +22,9 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { toggleWishlist, isInWishlist } = useWishlist();
   const { toggleComparison, isInComparison, canAddMore } = useComparison();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  const inWishlist = isInWishlist(product.id);
   const inComparison = isInComparison(product.id);
 
   return (
@@ -46,18 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </button>
 
           <div className="absolute top-2 right-2 flex flex-col gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`h-8 w-8 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card ${
-                inWishlist ? "text-accent" : "text-muted-foreground"
-              }`}
-              onClick={() => toggleWishlist(product)}
-            >
-              <Heart
-                className={`h-4 w-4 ${inWishlist ? "fill-current" : ""}`}
-              />
-            </Button>
+            <AddToWishlistButton product={product} />
 
             <Button
               variant="ghost"
@@ -131,6 +121,26 @@ function AddToCartButton({ product }: { product: Product }) {
     >
       <ShoppingCart className="h-3.5 w-3.5" />
       {isInCart ? "Add More" : "Add"}
+    </Button>
+  );
+}
+
+function AddToWishlistButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const isInWishlist = useAppSelector((state) =>
+    selectIsInWishlist(state, product.id),
+  );
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className={`h-8 w-8 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card ${
+        isInWishlist ? "text-accent" : "text-muted-foreground"
+      }`}
+      onClick={() => dispatch(wishlistItemToggled(product))}
+    >
+      <Heart className={`h-4 w-4 ${isInWishlist ? "fill-current" : ""}`} />
     </Button>
   );
 }

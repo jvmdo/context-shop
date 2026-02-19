@@ -8,9 +8,13 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useWishlist } from "@/contexts/WishlistContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  selectWishlistItems,
+  wishlistCleared,
+  wishlistItemRemoved,
+} from "@/store/slices/wishlist-slice";
 import { Product } from "@/types";
 import { Heart, ShoppingCart, Trash2 } from "lucide-react";
 import Image from "next/image";
@@ -21,7 +25,8 @@ interface WishlistSidebarProps {
 }
 
 export function WishlistSidebar({ open, onOpenChange }: WishlistSidebarProps) {
-  const { items, clearWishlist } = useWishlist();
+  const dispatch = useAppDispatch();
+  const items = useAppSelector(selectWishlistItems);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -55,7 +60,7 @@ export function WishlistSidebar({ open, onOpenChange }: WishlistSidebarProps) {
               <Button
                 variant="outline"
                 className="w-full bg-transparent"
-                onClick={clearWishlist}
+                onClick={() => dispatch(wishlistCleared())}
               >
                 Clear Wishlist
               </Button>
@@ -68,7 +73,8 @@ export function WishlistSidebar({ open, onOpenChange }: WishlistSidebarProps) {
 }
 
 function WishlistItems() {
-  const { items, removeFromWishlist } = useWishlist();
+  const dispatch = useAppDispatch();
+  const items = useAppSelector(selectWishlistItems);
 
   return (
     <div className="flex-1 overflow-y-auto py-4 -mx-6 px-6">
@@ -99,7 +105,7 @@ function WishlistItems() {
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7 ml-auto text-muted-foreground hover:text-destructive"
-                  onClick={() => removeFromWishlist(product.id)}
+                  onClick={() => dispatch(wishlistItemRemoved(product.id))}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -113,13 +119,12 @@ function WishlistItems() {
 }
 
 function AddToCartButton({ product }: { product: Product }) {
-  const { removeFromWishlist } = useWishlist();
   const dispatch = useAppDispatch();
   const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
 
   const handleMoveToCart = (product: Product) => {
     dispatch(addToCart(product));
-    removeFromWishlist(product.id);
+    dispatch(wishlistItemRemoved(product.id));
   };
 
   return isInCart ? (
