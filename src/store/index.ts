@@ -1,3 +1,4 @@
+import { authGuardMiddleware } from "@/store/auth-middleware";
 import { listenerMiddleware } from "@/store/listener-middleware";
 import authReducer from "@/store/slices/auth-slice";
 import cartReducer from "@/store/slices/cart-slice";
@@ -15,7 +16,9 @@ export const store = configureStore({
     wishlist: wishlistReducer,
   },
   middleware: (getDefaultMiddleware) => {
-    return getDefaultMiddleware().prepend(listenerMiddleware.middleware);
+    return getDefaultMiddleware()
+      .prepend(authGuardMiddleware)
+      .concat(listenerMiddleware.middleware);
   },
 });
 
