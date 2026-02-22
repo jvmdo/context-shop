@@ -8,9 +8,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useComparison } from "@/contexts/ComparisonContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  clearComparison,
+  removeFromComparison,
+  selectComparisonSlots,
+} from "@/store/slices/comparison-slice";
 import {
   selectIsInWishlist,
   wishlistItemToggled,
@@ -25,9 +29,8 @@ interface ComparisonModalProps {
 }
 
 export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
-  const { slots, removeFromComparison, clearComparison } = useComparison();
-
-  const handleClose = () => onOpenChange(false);
+  const dispatch = useAppDispatch();
+  const slots = useAppSelector(selectComparisonSlots);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -69,7 +72,7 @@ export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
                           <button
                             type="button"
                             onClick={() =>
-                              removeFromComparison(slot.product.id)
+                              dispatch(removeFromComparison(slot.product.id))
                             }
                             className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
                             aria-label={`Remove ${slot.product.title}`}
@@ -161,12 +164,12 @@ export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
         <div className="flex justify-end gap-2 pt-4 border-t border-border">
           <Button
             variant="outline"
-            onClick={() => clearComparison()}
+            onClick={() => dispatch(clearComparison())}
             className="bg-transparent"
           >
             Clear All
           </Button>
-          <Button onClick={handleClose}>Done</Button>
+          <Button onClick={() => onOpenChange(false)}>Done</Button>
         </div>
       </DialogContent>
     </Dialog>

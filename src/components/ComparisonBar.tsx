@@ -1,21 +1,24 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useComparison } from "@/contexts/ComparisonContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  clearComparison,
+  removeFromComparison,
+  selectComparisonSlots,
+} from "@/store/slices/comparison-slice";
 import { GitCompareArrows, X } from "lucide-react";
 import Image from "next/image";
+import { useState } from "react";
 import { ComparisonModal } from "./ComparisonModal";
 
 export function ComparisonBar() {
-  const {
-    slots,
-    comparisonCount,
-    removeFromComparison,
-    clearComparison,
-    openModal,
-    isModalOpen,
-    closeModal,
-  } = useComparison();
+  const [open, setOpen] = useState(false);
+
+  const dispatch = useAppDispatch();
+  const slots = useAppSelector(selectComparisonSlots);
+
+  const comparisonCount = slots.length;
 
   if (comparisonCount === 0) return null;
 
@@ -45,7 +48,9 @@ export function ComparisonBar() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => removeFromComparison(slot.product.id)}
+                    onClick={() =>
+                      dispatch(removeFromComparison(slot.product.id))
+                    }
                     className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                     aria-label={`Remove ${slot.product.title} from comparison`}
                   >
@@ -67,13 +72,13 @@ export function ComparisonBar() {
                 variant="outline"
                 size="sm"
                 className="bg-transparent"
-                onClick={clearComparison}
+                onClick={() => dispatch(clearComparison())}
               >
                 Clear
               </Button>
               <Button
                 size="sm"
-                onClick={openModal}
+                onClick={() => setOpen(true)}
                 disabled={comparisonCount < 2}
                 className="gap-1"
               >
@@ -84,7 +89,7 @@ export function ComparisonBar() {
         </div>
       </div>
 
-      <ComparisonModal open={isModalOpen} onOpenChange={closeModal} />
+      <ComparisonModal open={open} onOpenChange={setOpen} />
     </>
   );
 }

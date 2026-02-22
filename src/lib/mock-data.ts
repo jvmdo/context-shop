@@ -1,5 +1,5 @@
-import { faker } from "@faker-js/faker";
 import type { Product, User } from "@/types";
+import { faker } from "@faker-js/faker";
 
 // Seed faker for consistent data across renders
 faker.seed(42);
@@ -7,7 +7,13 @@ faker.seed(42);
 // ---------------------
 // Product categories with realistic image URLs
 // ---------------------
-const CATEGORIES = ["electronics", "clothing", "jewelry", "bags", "footwear"] as const;
+const CATEGORIES = [
+  "electronics",
+  "clothing",
+  "jewelry",
+  "bags",
+  "footwear",
+] as const;
 
 const PRODUCT_TEMPLATES: Record<
   string,
@@ -50,7 +56,7 @@ const PRODUCT_TEMPLATES: Record<
       "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=400&fit=crop",
-      "https://images.unsplash.com/photo-1434389677669-e08b4cda3a30?w=400&h=400&fit=crop",
+      "https://images.unsplash.com/photo-1565532070333-43edd7d75c90?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&h=400&fit=crop",
     ],
@@ -66,7 +72,7 @@ const PRODUCT_TEMPLATES: Record<
     ],
     priceRange: [24.99, 499.99],
     images: [
-      "https://images.unsplash.com/photo-1515562141589-67f0d569b6c6?w=400&h=400&fit=crop",
+      "https://images.unsplash.com/photo-1762337383919-48960708e814?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=400&h=400&fit=crop",
@@ -106,7 +112,7 @@ const PRODUCT_TEMPLATES: Record<
     images: [
       "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=400&h=400&fit=crop",
-      "https://images.unsplash.com/photo-1638953718666-2f72ddb7d76d?w=400&h=400&fit=crop",
+      "https://plus.unsplash.com/premium_photo-1729104895462-a5fb819542b1?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1525966222134-fcfa99b8ae77?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1614252369475-531eba835eb1?w=400&h=400&fit=crop",
       "https://images.unsplash.com/photo-1520639888713-7851133b1ed0?w=400&h=400&fit=crop",
@@ -134,14 +140,16 @@ function generateProducts(count: number): Product[] {
         id: id++,
         title: template.names[nameIndex],
         price: Number.parseFloat(
-          faker.commerce.price({ min: minPrice, max: maxPrice })
+          faker.commerce.price({ min: minPrice, max: maxPrice }),
         ),
         description: faker.commerce.productDescription(),
         category,
         image: template.images[imageIndex],
         rating: {
           rate: Number.parseFloat(
-            (faker.number.float({ min: 1.5, max: 5, fractionDigits: 1 })).toFixed(1)
+            faker.number
+              .float({ min: 1.5, max: 5, fractionDigits: 1 })
+              .toFixed(1),
           ),
           count: faker.number.int({ min: 12, max: 850 }),
         },
@@ -223,7 +231,10 @@ function generateReviews(products: Product[], users: User[]): Review[] {
 // ---------------------
 export const MOCK_PRODUCTS: Product[] = generateProducts(30);
 export const MOCK_USERS: User[] = generateUsers();
-export const MOCK_REVIEWS: Review[] = generateReviews(MOCK_PRODUCTS, MOCK_USERS);
+export const MOCK_REVIEWS: Review[] = generateReviews(
+  MOCK_PRODUCTS,
+  MOCK_USERS,
+);
 
 // Featured products (top-rated, used by carousel)
 export const FEATURED_PRODUCTS: Product[] = [...MOCK_PRODUCTS]

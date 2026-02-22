@@ -29,7 +29,7 @@ export function Notifications() {
   if (notifications.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-999 flex flex-col gap-2 max-w-sm w-full">
+    <div className="fixed top-20 right-4 z-999 flex flex-col gap-2 max-w-sm w-full">
       {notifications.map((notification) => {
         const Icon = icons[notification.type];
         return (

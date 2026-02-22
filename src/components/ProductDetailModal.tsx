@@ -11,12 +11,16 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useComparison } from "@/contexts/ComparisonContext";
 import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
 import { useReviews } from "@/contexts/ReviewsContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAuthUser } from "@/store/slices/auth-slice";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  selectCanAddToComparison,
+  selectIsInComparison,
+  toggleComparisonSlot,
+} from "@/store/slices/comparison-slice";
 import {
   selectIsInWishlist,
   wishlistItemToggled,
@@ -44,7 +48,6 @@ export function ProductDetailModal({
   open,
   onOpenChange,
 }: ProductDetailModalProps) {
-  const { toggleComparison, isInComparison, canAddMore } = useComparison();
   const { trackView } = useRecentlyViewed();
   const {
     getReviewsForProduct,
@@ -68,7 +71,6 @@ export function ProductDetailModal({
 
   if (!product) return null;
 
-  const inComparison = isInComparison(product.id);
   const reviews = getReviewsForProduct(product.id);
   const avgRating = getAverageRating(product.id);
   const reviewCount = getReviewCount(product.id);
@@ -138,17 +140,8 @@ export function ProductDetailModal({
               <AddToCartButton product={product} />
 
               <div className="grid grid-cols-2 gap-2">
-                <AddToWishlistButton product={product} />
-
-                <Button
-                  variant="outline"
-                  className={`gap-2 bg-transparent ${inComparison ? "text-accent border-accent" : ""}`}
-                  onClick={() => toggleComparison(product)}
-                  disabled={!canAddMore && !inComparison}
-                >
-                  <GitCompareArrows className="h-4 w-4" />
-                  {inComparison ? "Comparing" : "Compare"}
-                </Button>
+                <ToggleWishlistItemButton product={product} />
+                <ToggleComparisonSlotButton product={product} />
               </div>
             </div>
           </div>
@@ -295,7 +288,7 @@ function AddToCartButton({ product }: { product: Product }) {
   );
 }
 
-function AddToWishlistButton({ product }: { product: Product }) {
+function ToggleWishlistItemButton({ product }: { product: Product }) {
   const dispatch = useAppDispatch();
   const isInWishlist = useAppSelector((state) =>
     selectIsInWishlist(state, product.id),
@@ -309,6 +302,26 @@ function AddToWishlistButton({ product }: { product: Product }) {
     >
       <Heart className={`h-4 w-4 ${isInWishlist ? "fill-current" : ""}`} />
       {isInWishlist ? "Saved" : "Wishlist"}
+    </Button>
+  );
+}
+
+function ToggleComparisonSlotButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const inComparison = useAppSelector((state) =>
+    selectIsInComparison(state, product.id),
+  );
+  const canAddToComparison = useAppSelector(selectCanAddToComparison);
+
+  return (
+    <Button
+      variant="outline"
+      className={`gap-2 bg-transparent ${inComparison ? "text-accent border-accent" : ""}`}
+      onClick={() => dispatch(toggleComparisonSlot(product))}
+      disabled={!canAddToComparison && !inComparison}
+    >
+      <GitCompareArrows className="h-4 w-4" />
+      {inComparison ? "Comparing" : "Compare"}
     </Button>
   );
 }

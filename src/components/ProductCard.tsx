@@ -3,9 +3,13 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useComparison } from "@/contexts/ComparisonContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  selectCanAddToComparison,
+  selectIsInComparison,
+  toggleComparisonSlot,
+} from "@/store/slices/comparison-slice";
 import {
   selectIsInWishlist,
   wishlistItemToggled,
@@ -22,10 +26,7 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { toggleComparison, isInComparison, canAddMore } = useComparison();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-
-  const inComparison = isInComparison(product.id);
 
   return (
     <>
@@ -47,20 +48,8 @@ export function ProductCard({ product }: ProductCardProps) {
           </button>
 
           <div className="absolute top-2 right-2 flex flex-col gap-1">
-            <AddToWishlistButton product={product} />
-
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`h-8 w-8 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card ${
-                inComparison ? "text-accent" : "text-muted-foreground"
-              }`}
-              onClick={() => toggleComparison(product)}
-              disabled={!canAddMore && !inComparison}
-            >
-              <GitCompareArrows className="h-4 w-4" />
-            </Button>
-
+            <ToggleWishlistItemButton product={product} />
+            <ToggleComparisonSlotButton product={product} />
             <QuickView
               product={product}
               onOpenDetail={() => setIsDetailOpen(true)}
@@ -125,7 +114,7 @@ function AddToCartButton({ product }: { product: Product }) {
   );
 }
 
-function AddToWishlistButton({ product }: { product: Product }) {
+function ToggleWishlistItemButton({ product }: { product: Product }) {
   const dispatch = useAppDispatch();
   const isInWishlist = useAppSelector((state) =>
     selectIsInWishlist(state, product.id),
@@ -141,6 +130,28 @@ function AddToWishlistButton({ product }: { product: Product }) {
       onClick={() => dispatch(wishlistItemToggled(product))}
     >
       <Heart className={`h-4 w-4 ${isInWishlist ? "fill-current" : ""}`} />
+    </Button>
+  );
+}
+
+function ToggleComparisonSlotButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const inComparison = useAppSelector((state) =>
+    selectIsInComparison(state, product.id),
+  );
+  const canAddToComparison = useAppSelector(selectCanAddToComparison);
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className={`h-8 w-8 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card ${
+        inComparison ? "text-accent" : "text-muted-foreground"
+      }`}
+      onClick={() => dispatch(toggleComparisonSlot(product))}
+      disabled={!canAddToComparison && !inComparison}
+    >
+      <GitCompareArrows className="h-4 w-4" />
     </Button>
   );
 }

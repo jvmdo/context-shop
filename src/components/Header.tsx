@@ -3,10 +3,10 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useComparison } from "@/contexts/ComparisonContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout, selectAuthUser } from "@/store/slices/auth-slice";
 import { selectCartTotalItems } from "@/store/slices/cart-slice";
+import { selectComparisonCount } from "@/store/slices/comparison-slice";
 import {
   filterProductsBySearchQuery,
   selectProductsFilters,
@@ -34,7 +34,7 @@ export function Header() {
   const filters = useAppSelector(selectProductsFilters);
   const totalItems = useAppSelector(selectCartTotalItems);
   const wishlistItems = useAppSelector(selectWishlistItems);
-  const { comparisonCount } = useComparison();
+  const comparisonCount = useAppSelector(selectComparisonCount);
 
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);

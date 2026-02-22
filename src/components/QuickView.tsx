@@ -6,9 +6,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useComparison } from "@/contexts/ComparisonContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import {
+  selectCanAddToComparison,
+  selectIsInComparison,
+  toggleComparisonSlot,
+} from "@/store/slices/comparison-slice";
 import {
   selectIsInWishlist,
   wishlistItemToggled,
@@ -24,10 +28,6 @@ interface QuickViewProps {
 export function QuickView({ product, onOpenDetail }: QuickViewProps) {
   const dispatch = useAppDispatch();
   const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
-
-  const { toggleComparison, isInComparison, canAddMore } = useComparison();
-
-  const inComparison = isInComparison(product.id);
 
   return (
     <Popover>
@@ -77,19 +77,8 @@ export function QuickView({ product, onOpenDetail }: QuickViewProps) {
             </Button>
 
             <div className="grid grid-cols-2 gap-2">
-              <AddToWishlistButton product={product} />
-              <Button
-                size="sm"
-                variant="outline"
-                className={`gap-1 bg-transparent ${inComparison ? "text-accent border-accent" : ""}`}
-                onClick={() => toggleComparison(product)}
-                disabled={!canAddMore && !inComparison}
-              >
-                <GitCompareArrows className="h-3 w-3" />
-                <span className="text-xs">
-                  {inComparison ? "Added" : "Cmp"}
-                </span>
-              </Button>
+              <ToggleWishlistItemButton product={product} />
+              <ToggleComparisonSlotButton product={product} />
             </div>
 
             <Button
@@ -108,7 +97,7 @@ export function QuickView({ product, onOpenDetail }: QuickViewProps) {
   );
 }
 
-function AddToWishlistButton({ product }: { product: Product }) {
+function ToggleWishlistItemButton({ product }: { product: Product }) {
   const dispatch = useAppDispatch();
   const isInWishlist = useAppSelector((state) =>
     selectIsInWishlist(state, product.id),
@@ -123,6 +112,27 @@ function AddToWishlistButton({ product }: { product: Product }) {
     >
       <Heart className={`h-3 w-3 ${isInWishlist ? "fill-current" : ""}`} />
       <span className="text-xs">{isInWishlist ? "Saved" : "Save"}</span>
+    </Button>
+  );
+}
+
+function ToggleComparisonSlotButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const inComparison = useAppSelector((state) =>
+    selectIsInComparison(state, product.id),
+  );
+  const canAddToComparison = useAppSelector(selectCanAddToComparison);
+
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      className={`gap-1 bg-transparent ${inComparison ? "text-accent border-accent" : ""}`}
+      onClick={() => dispatch(toggleComparisonSlot(product))}
+      disabled={!canAddToComparison && !inComparison}
+    >
+      <GitCompareArrows className="h-3 w-3" />
+      <span className="text-xs">{inComparison ? "Added" : "Cmp"}</span>
     </Button>
   );
 }
