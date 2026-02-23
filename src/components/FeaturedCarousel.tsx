@@ -2,10 +2,10 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
 import { FEATURED_PRODUCTS } from "@/lib/mock-data";
 import { useAppDispatch } from "@/store/hooks";
 import { addToCart } from "@/store/slices/cart-slice";
+import { productViewed } from "@/store/slices/recently-viewed-slice";
 import type { Product } from "@/types";
 import {
   ChevronLeft,
@@ -28,7 +28,6 @@ export function FeaturedCarousel() {
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
-  const { trackView } = useRecentlyViewed();
 
   const featured = FEATURED_PRODUCTS;
 
@@ -65,7 +64,7 @@ export function FeaturedCarousel() {
   }, [isAutoPlaying, featured.length]);
 
   const handleOpenDetail = (product: Product) => {
-    trackView(product.id);
+    dispatch(productViewed(product.id));
     setDetailProduct(product);
   };
 
@@ -176,7 +175,7 @@ export function FeaturedCarousel() {
                   className="gap-2"
                   onClick={() => {
                     dispatch(addToCart(current));
-                    trackView(current.id);
+                    dispatch(productViewed(current.id));
                   }}
                 >
                   <ShoppingCart className="h-4 w-4" />

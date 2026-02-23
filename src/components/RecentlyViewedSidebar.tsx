@@ -8,7 +8,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import {
+  recentProductsHistoryCleared,
+  selectRecentProducts,
+} from "@/store/slices/recently-viewed-slice";
 import type { Product } from "@/types";
 import { Clock, Star, Trash2 } from "lucide-react";
 import Image from "next/image";
@@ -24,7 +28,8 @@ export function RecentlyViewedSidebar({
   open,
   onOpenChange,
 }: RecentlyViewedSidebarProps) {
-  const { recentProducts, clearHistory } = useRecentlyViewed();
+  const dispatch = useAppDispatch();
+  const recentProducts = useAppSelector(selectRecentProducts);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   return (
@@ -100,7 +105,7 @@ export function RecentlyViewedSidebar({
                 <Button
                   variant="outline"
                   className="w-full gap-2 bg-transparent"
-                  onClick={clearHistory}
+                  onClick={() => dispatch(recentProductsHistoryCleared())}
                 >
                   <Trash2 className="h-4 w-4" />
                   Clear History

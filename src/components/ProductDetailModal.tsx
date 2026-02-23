@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
 import { useReviews } from "@/contexts/ReviewsContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAuthUser } from "@/store/slices/auth-slice";
@@ -21,6 +20,7 @@ import {
   selectIsInComparison,
   toggleComparisonSlot,
 } from "@/store/slices/comparison-slice";
+import { productViewed } from "@/store/slices/recently-viewed-slice";
 import {
   selectIsInWishlist,
   wishlistItemToggled,
@@ -48,7 +48,6 @@ export function ProductDetailModal({
   open,
   onOpenChange,
 }: ProductDetailModalProps) {
-  const { trackView } = useRecentlyViewed();
   const {
     getReviewsForProduct,
     getAverageRating,
@@ -57,6 +56,7 @@ export function ProductDetailModal({
     markHelpful,
     hasUserReviewed,
   } = useReviews();
+  const dispatch = useAppDispatch();
   const user = useAppSelector(selectAuthUser);
 
   const [reviewTitle, setReviewTitle] = useState("");
@@ -65,9 +65,9 @@ export function ProductDetailModal({
 
   useEffect(() => {
     if (open && product) {
-      trackView(product.id);
+      dispatch(productViewed(product.id));
     }
-  }, [open, product, trackView]);
+  }, [open, product]);
 
   if (!product) return null;
 

@@ -9,13 +9,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useCheckout } from "@/contexts/CheckoutContext";
-import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout, selectAuthUser } from "@/store/slices/auth-slice";
 import {
   selectCartTotalItems,
   selectCartTotalPrice,
 } from "@/store/slices/cart-slice";
+import { selectRecentProducts } from "@/store/slices/recently-viewed-slice";
 import { selectWishlistItems } from "@/store/slices/wishlist-slice";
 import {
   ChevronRight,
@@ -43,12 +43,12 @@ export function UserProfile({
   onOpenRecentlyViewed,
 }: UserProfileProps) {
   const { orders, orderCount } = useCheckout();
-  const { recentProducts } = useRecentlyViewed();
   const user = useAppSelector(selectAuthUser);
   const dispatch = useAppDispatch();
   const totalItems = useAppSelector(selectCartTotalItems);
   const totalPrice = useAppSelector(selectCartTotalPrice);
   const wishlistItems = useAppSelector(selectWishlistItems);
+  const recentProducts = useAppSelector(selectRecentProducts);
 
   if (!user) return null;
 

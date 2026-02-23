@@ -1,6 +1,7 @@
 "use client";
 
-import { useRecentlyViewed } from "@/contexts/RecentlyViewedContext";
+import { useAppSelector } from "@/store/hooks";
+import { selectRecentProducts } from "@/store/slices/recently-viewed-slice";
 import type { Product } from "@/types";
 import { Clock } from "lucide-react";
 import Image from "next/image";
@@ -10,7 +11,7 @@ import { ProductDetailModal } from "./ProductDetailModal";
 const MAX_VISIBLE = 4;
 
 export function RecentlyViewed() {
-  const { recentProducts } = useRecentlyViewed();
+  const recentProducts = useAppSelector(selectRecentProducts);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   if (recentProducts.length === 0) return null;

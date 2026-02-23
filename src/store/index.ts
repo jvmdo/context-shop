@@ -5,6 +5,7 @@ import cartReducer from "@/store/slices/cart-slice";
 import comparisonReducer from "@/store/slices/comparison-slice";
 import notificationsReducer from "@/store/slices/notifications-slice";
 import productsReducer from "@/store/slices/products-slice";
+import recentlyViewedReducer from "@/store/slices/recently-viewed-slice";
 import wishlistReducer from "@/store/slices/wishlist-slice";
 import { configureStore } from "@reduxjs/toolkit";
 
@@ -16,6 +17,7 @@ export const store = configureStore({
     cart: cartReducer,
     wishlist: wishlistReducer,
     comparison: comparisonReducer,
+    recentlyViewed: recentlyViewedReducer,
   },
   middleware: (getDefaultMiddleware) => {
     return getDefaultMiddleware()
