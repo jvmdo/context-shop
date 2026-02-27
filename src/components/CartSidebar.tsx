@@ -8,7 +8,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useCheckout } from "@/contexts/CheckoutContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   clearCart,
@@ -17,6 +16,7 @@ import {
   selectCartTotalPrice,
   updateCartItemQuantity,
 } from "@/store/slices/cart-slice";
+import { checkoutStarted, selectCheckoutStep } from "@/store/slices/checkout-slice";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -28,14 +28,15 @@ interface CartSidebarProps {
 }
 
 export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectCartItems);
   const totalPrice = useAppSelector(selectCartTotalPrice);
-  const { startCheckout, step } = useCheckout();
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const checkoutStep = useAppSelector(selectCheckoutStep)
+  
 
   const handleCheckout = () => {
-    startCheckout();
+    dispatch(checkoutStarted());
     setTimeout(() => {
       setIsCheckoutOpen(true);
     }, 50);
@@ -164,7 +165,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
       </Sheet>
 
       <CheckoutPanel
-        open={isCheckoutOpen && step !== "idle"}
+        open={isCheckoutOpen && checkoutStep !== "idle"}
         onOpenChange={setIsCheckoutOpen}
       />
     </>

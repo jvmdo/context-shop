@@ -1,4 +1,5 @@
 import { AppStartListening } from "@/store/listener-middleware";
+import { orderPlaced } from "@/store/slices/checkout-slice";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import { CartItem, Product } from "@/types";
 import { createSlice, isAnyOf, PayloadAction } from "@reduxjs/toolkit";
@@ -62,6 +63,11 @@ const slice = createSlice({
       state.items.reduce((total, item) => {
         return item.quantity * item.product.price + total;
       }, 0),
+  },
+  extraReducers: (builder) => {
+    builder.addCase(orderPlaced.fulfilled, (state) => {
+      state.items = [];
+    });
   },
 });
 

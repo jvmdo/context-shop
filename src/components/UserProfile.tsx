@@ -8,13 +8,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useCheckout } from "@/contexts/CheckoutContext";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { logout, selectAuthUser } from "@/store/slices/auth-slice";
 import {
   selectCartTotalItems,
   selectCartTotalPrice,
 } from "@/store/slices/cart-slice";
+import {
+  selectCheckoutOrders,
+  selectOrdersCount,
+} from "@/store/slices/checkout-slice";
 import { selectRecentProducts } from "@/store/slices/recently-viewed-slice";
 import { selectWishlistItems } from "@/store/slices/wishlist-slice";
 import {
@@ -42,13 +45,14 @@ export function UserProfile({
   onOpenWishlist,
   onOpenRecentlyViewed,
 }: UserProfileProps) {
-  const { orders, orderCount } = useCheckout();
   const user = useAppSelector(selectAuthUser);
   const dispatch = useAppDispatch();
   const totalItems = useAppSelector(selectCartTotalItems);
   const totalPrice = useAppSelector(selectCartTotalPrice);
   const wishlistItems = useAppSelector(selectWishlistItems);
   const recentProducts = useAppSelector(selectRecentProducts);
+  const orders = useAppSelector(selectCheckoutOrders);
+  const ordersCount = useAppSelector(selectOrdersCount);
 
   if (!user) return null;
 
@@ -142,11 +146,11 @@ export function UserProfile({
               <div className="flex-1">
                 <p className="text-sm font-medium text-foreground">Orders</p>
                 <p className="text-xs text-muted-foreground">
-                  {orderCount > 0 ? `${orderCount} placed` : "No orders yet"}
+                  {ordersCount > 0 ? `${ordersCount} placed` : "No orders yet"}
                 </p>
               </div>
               <span className="text-lg font-bold text-foreground">
-                {orderCount}
+                {ordersCount}
               </span>
             </div>
 

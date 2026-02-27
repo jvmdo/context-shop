@@ -2,6 +2,7 @@ import { authGuardMiddleware } from "@/store/auth-middleware";
 import { listenerMiddleware } from "@/store/listener-middleware";
 import authReducer from "@/store/slices/auth-slice";
 import cartReducer from "@/store/slices/cart-slice";
+import checkoutReducer from "@/store/slices/checkout-slice";
 import comparisonReducer from "@/store/slices/comparison-slice";
 import notificationsReducer from "@/store/slices/notifications-slice";
 import productsReducer from "@/store/slices/products-slice";
@@ -18,6 +19,7 @@ export const store = configureStore({
     wishlist: wishlistReducer,
     comparison: comparisonReducer,
     recentlyViewed: recentlyViewedReducer,
+    checkout: checkoutReducer,
   },
   middleware: (getDefaultMiddleware) => {
     return getDefaultMiddleware()

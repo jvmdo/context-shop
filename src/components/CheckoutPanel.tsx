@@ -10,13 +10,20 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useCheckout } from "@/contexts/CheckoutContext";
-import { useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAuthUser } from "@/store/slices/auth-slice";
 import {
   selectCartItems,
   selectCartTotalPrice,
 } from "@/store/slices/cart-slice";
+import {
+  checkoutReset,
+  checkoutStepChanged,
+  orderPlaced,
+  selectCheckoutState,
+  selectLastOrder,
+} from "@/store/slices/checkout-slice";
+import { ShippingInfo } from "@/types";
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,42 +33,45 @@ import {
   Truck,
 } from "lucide-react";
 import Image from "next/image";
-import React from "react";
+import React, { useState } from "react";
 
 interface CheckoutPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+const emptyShipping: ShippingInfo = {
+  fullName: "",
+  address: "",
+  city: "",
+  zipCode: "",
+  country: "",
+};
+
 export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
-  const {
-    step,
-    shippingInfo,
-    isProcessing,
-    lastOrder,
-    goToStep,
-    updateShipping,
-    placeOrder,
-    resetCheckout,
-  } = useCheckout();
+  const dispatch = useAppDispatch();
+  const { step, status } = useAppSelector(selectCheckoutState);
+  const lastOrder = useAppSelector(selectLastOrder);
   const cartItems = useAppSelector(selectCartItems);
   const totalPrice = useAppSelector(selectCartTotalPrice);
   const user = useAppSelector(selectAuthUser);
+  const [shippingInfo, setShippingInfo] = useState(emptyShipping);
 
   const handleClose = () => {
     if (step === "confirmation") {
-      resetCheckout();
+      setShippingInfo(emptyShipping);
+      dispatch(checkoutReset());
     }
     onOpenChange(false);
   };
 
   const handleShippingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    goToStep("review");
+    dispatch(checkoutStepChanged("review"));
   };
 
   const handlePlaceOrder = async () => {
-    await placeOrder();
+    dispatch(orderPlaced(shippingInfo));
   };
 
   const stepLabels: Record<string, string> = {
@@ -117,11 +127,21 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
                 <Label htmlFor="fullName">Full Name</Label>
                 <Input
                   id="fullName"
-                  value={
-                    shippingInfo.fullName ||
-                    (user ? `${user.name.firstname} ${user.name.lastname}` : "")
+                  value={shippingInfo.fullName}
+                  onChange={(e) =>
+                    setShippingInfo({
+                      ...shippingInfo,
+                      fullName: e.target.value,
+                    })
                   }
-                  onChange={(e) => updateShipping({ fullName: e.target.value })}
+                  ref={() => {
+                    if (!shippingInfo.fullName && user) {
+                      setShippingInfo({
+                        ...emptyShipping,
+                        fullName: `${user.name.firstname} ${user.name.lastname}`,
+                      });
+                    }
+                  }}
                   placeholder="John Doe"
                   required
                 />
@@ -131,9 +151,15 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
                 <Input
                   id="address"
                   value={shippingInfo.address}
-                  onChange={(e) => updateShipping({ address: e.target.value })}
+                  onChange={(e) =>
+                    setShippingInfo({
+                      ...shippingInfo,
+                      address: e.target.value,
+                    })
+                  }
                   placeholder="123 Main Street"
-                  required
+                  required={true}
+                  autoFocus={true}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
@@ -142,7 +168,9 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
                   <Input
                     id="city"
                     value={shippingInfo.city}
-                    onChange={(e) => updateShipping({ city: e.target.value })}
+                    onChange={(e) =>
+                      setShippingInfo({ ...shippingInfo, city: e.target.value })
+                    }
                     placeholder="New York"
                     required
                   />
@@ -153,7 +181,10 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
                     id="zipCode"
                     value={shippingInfo.zipCode}
                     onChange={(e) =>
-                      updateShipping({ zipCode: e.target.value })
+                      setShippingInfo({
+                        ...shippingInfo,
+                        zipCode: e.target.value,
+                      })
                     }
                     placeholder="10001"
                     required
@@ -165,7 +196,12 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
                 <Input
                   id="country"
                   value={shippingInfo.country}
-                  onChange={(e) => updateShipping({ country: e.target.value })}
+                  onChange={(e) =>
+                    setShippingInfo({
+                      ...shippingInfo,
+                      country: e.target.value,
+                    })
+                  }
                   placeholder="United States"
                   required
                 />
@@ -242,10 +278,10 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
               <Button
                 className="w-full"
                 size="lg"
-                disabled={isProcessing}
+                disabled={status === "pending"}
                 onClick={handlePlaceOrder}
               >
-                {isProcessing ? (
+                {status === "pending" ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Processing...
@@ -257,8 +293,8 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
               <Button
                 variant="outline"
                 className="w-full bg-transparent gap-2"
-                onClick={() => goToStep("shipping")}
-                disabled={isProcessing}
+                onClick={() => dispatch(checkoutStepChanged("shipping"))}
+                disabled={status === "pending"}
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Shipping
