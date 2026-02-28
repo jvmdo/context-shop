@@ -28,7 +28,7 @@ export interface User {
 
 export interface Notification {
   id: string;
-  type: 'success' | 'error' | 'info' | 'warning';
+  type: "success" | "error" | "info" | "warning";
   message: string;
   timestamp: number;
 }
@@ -38,7 +38,7 @@ export interface ProductFilters {
   category: string | null;
   minPrice: number;
   maxPrice: number;
-  sortBy: 'price-asc' | 'price-desc' | 'rating' | 'name';
+  sortBy: "price-asc" | "price-desc" | "rating" | "name";
   searchQuery: string;
 }
 
@@ -58,7 +58,7 @@ export interface ShippingInfo {
 }
 
 // Checkout state machine steps
-export type CheckoutStep = 'idle' | 'shipping' | 'review' | 'confirmation';
+export type CheckoutStep = "idle" | "shipping" | "review" | "confirmation";
 
 // Order placed after checkout
 export interface Order {
@@ -87,3 +87,8 @@ export interface Review {
   createdAt: number;
   helpful: number;
 }
+
+export interface CreateReview extends Pick<
+  Review,
+  "productId" | "rating" | "body" | "title"
+> {}
