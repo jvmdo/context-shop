@@ -4,7 +4,7 @@ import { AppStartListening } from "@/store/listener-middleware";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import { createAppAsyncThunk } from "@/store/with-types";
 import { CreateReview, Review } from "@/types";
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface ReviewsState {
   reviews: Review[];
@@ -34,9 +34,6 @@ const slice = createSlice({
     },
   },
   selectors: {
-    selectReviewsForProduct: (state, productId: number) => {
-      return findReviewsByProductId(state.reviews, productId);
-    },
     selectProductAverageRating: (state, productId: number | undefined) => {
       const reviews = findReviewsByProductId(state.reviews, productId);
       if (reviews.length === 0) return 0;
@@ -45,7 +42,6 @@ const slice = createSlice({
     selectProductReviewsCount: (state, productId: number | undefined) => {
       return findReviewsByProductId(state.reviews, productId).length;
     },
-    selectReviewsStatus: (state) => state.status,
   },
   extraReducers: (builder) => {
     builder
@@ -76,7 +72,8 @@ export const { reviewDeleted, reviewLiked } = slice.actions;
 export const reviewsForProductFetched = createAppAsyncThunk(
   "reviews/fetchedForProduct",
   async (productId: number, thunkApi) => {
-    const cache = selectReviewsForProduct(thunkApi.getState(), productId);
+    const state = thunkApi.getState();
+    const cache = findReviewsByProductId(state.reviews.reviews, productId);
 
     if (cache.length) {
       return [];
@@ -91,7 +88,8 @@ export const reviewsForProductFetched = createAppAsyncThunk(
   },
   {
     condition(productId: number, thunkApi) {
-      const reviewsStatus = selectReviewsStatus(thunkApi.getState());
+      const state = thunkApi.getState();
+      const reviewsStatus = state.reviews.status;
       if (reviewsStatus !== "idle") {
         return false;
       }
@@ -134,12 +132,8 @@ export const reviewAdded = createAppAsyncThunk(
   },
 );
 
-export const {
-  selectProductAverageRating,
-  selectProductReviewsCount,
-  selectReviewsForProduct,
-  selectReviewsStatus,
-} = slice.selectors;
+export const { selectProductAverageRating, selectProductReviewsCount } =
+  slice.selectors;
 
 export const selectHasUserReviewed = (
   state: RootState,
@@ -153,6 +147,20 @@ export const selectHasUserReviewed = (
     (r) => r.productId === productId && r.userId === auth.user?.id,
   );
 };
+
+export const makeSelectReviewsForProduct = () => {
+  return createSelector(
+    [
+      (state: RootState) => state.reviews,
+      (state: RootState, productId: number) => productId,
+    ],
+    (state, productId) => findReviewsByProductId(state.reviews, productId),
+  );
+};
+
+/* 
+  Listener
+*/
 
 export const reviewsListener = (startAppListening: AppStartListening) => {
   startAppListening({

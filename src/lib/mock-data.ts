@@ -236,7 +236,20 @@ export const MOCK_REVIEWS: Review[] = generateReviews(
   MOCK_USERS,
 );
 
-// Featured products (top-rated, used by carousel)
-export const FEATURED_PRODUCTS: Product[] = [...MOCK_PRODUCTS]
-  .sort((a, b) => b.rating.rate - a.rating.rate)
-  .slice(0, 8);
+// Featured products placeholder
+const makeFeaturedPlaceholder = () => {
+  return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ({
+    id: 773 + i,
+    title: "Placeholder",
+    image: "/placeholder.svg",
+    description: "Lorem ipsum dolor sit amet consectetur adipisicing elit",
+    category: "electronics",
+    price: 322,
+    rating: {
+      count: 1337,
+      rate: 6.7,
+    },
+  }));
+};
+
+export const MOCK_FEATURED_PRODUCTS = makeFeaturedPlaceholder();

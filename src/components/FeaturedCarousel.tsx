@@ -2,11 +2,13 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FEATURED_PRODUCTS } from "@/lib/mock-data";
-import { useAppDispatch } from "@/store/hooks";
+import { MOCK_FEATURED_PRODUCTS } from "@/lib/mock-data";
+import { RootState } from "@/store";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart } from "@/store/slices/cart-slice";
 import { productViewed } from "@/store/slices/recently-viewed-slice";
 import type { Product } from "@/types";
+import { createSelector } from "@reduxjs/toolkit";
 import {
   ChevronLeft,
   ChevronRight,
@@ -21,15 +23,23 @@ import { ProductDetailModal } from "./ProductDetailModal";
 
 const AUTOPLAY_INTERVAL = 4000;
 
+const selectFeaturedProducts = createSelector(
+  (state: RootState) => state.products.products,
+  (products) => {
+    return products.length > 0
+      ? products.toSorted((a, b) => b.rating.rate - a.rating.rate).slice(0, 8)
+      : MOCK_FEATURED_PRODUCTS;
+  },
+);
+
 export function FeaturedCarousel() {
   const dispatch = useAppDispatch();
+  const featured = useAppSelector(selectFeaturedProducts);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [detailProduct, setDetailProduct] = useState<Product | null>(null);
-
-  const featured = FEATURED_PRODUCTS;
 
   const goTo = useCallback(
     (index: number) => {
@@ -68,7 +78,7 @@ export function FeaturedCarousel() {
     setDetailProduct(product);
   };
 
-  const current: Product = featured[currentIndex];
+  const current = featured[currentIndex];
 
   const visibleItems = [0, 1, 2].map(
     (offset) => featured[(currentIndex + offset) % featured.length],

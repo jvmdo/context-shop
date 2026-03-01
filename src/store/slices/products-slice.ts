@@ -1,10 +1,10 @@
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
+import { createAppAsyncThunk } from "@/store/with-types";
 import { Product, ProductFilters } from "@/types";
-import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 interface ProductsState {
   products: Product[];
-  fetchedProducts: Product[];
   filters: ProductFilters;
   status: "idle" | "pending" | "succeeded" | "failed";
   error?: string;
@@ -20,12 +20,11 @@ const initialFilters: ProductFilters = {
 
 const initialState: ProductsState = {
   products: [],
-  fetchedProducts: [],
   filters: initialFilters,
   status: "idle",
 };
 
-const fetchProducts = createAsyncThunk("products/fetch", async () => {
+const fetchProducts = createAppAsyncThunk("products/fetch", async () => {
   const delay = Math.random() * 400 + 200;
   await new Promise((resolve) => setTimeout(resolve, delay));
 
@@ -45,9 +44,6 @@ const slice = createSlice({
       action: PayloadAction<ProductFilters["category"]>,
     ) => {
       state.filters.category = action.payload;
-      state.products = state.fetchedProducts.filter(
-        (p) => p.category === action.payload,
-      );
     },
     filterProductsByPriceRange: (
       state,
@@ -55,72 +51,25 @@ const slice = createSlice({
     ) => {
       state.filters.minPrice = action.payload.minPrice;
       state.filters.maxPrice = action.payload.maxPrice;
-      state.products = state.fetchedProducts.filter(
-        (p) =>
-          p.price >= state.filters.minPrice &&
-          p.price <= state.filters.maxPrice,
-      );
     },
     filterProductsBySearchQuery: (
       state,
       action: PayloadAction<ProductFilters["searchQuery"]>,
     ) => {
-      const query = action.payload.toLowerCase();
-
       state.filters.searchQuery = action.payload;
-      state.products = state.fetchedProducts.filter(
-        (p) =>
-          p.title.toLowerCase().includes(query) ||
-          p.description.toLowerCase().includes(query),
-      );
     },
     sortProductsBy: (
       state,
       action: PayloadAction<ProductFilters["sortBy"]>,
     ) => {
       state.filters.sortBy = action.payload;
-
-      switch (action.payload) {
-        case "price-asc":
-          state.products = state.fetchedProducts.sort(
-            (a, b) => a.price - b.price,
-          );
-          break;
-        case "price-desc":
-          state.products = state.fetchedProducts.sort(
-            (a, b) => b.price - a.price,
-          );
-          break;
-        case "rating":
-          state.products = state.fetchedProducts.sort(
-            (a, b) => b.rating.rate - a.rating.rate,
-          );
-          break;
-        case "name":
-          state.products = state.fetchedProducts.sort((a, b) =>
-            a.title.localeCompare(b.title),
-          );
-          break;
-      }
     },
     resetFilters: (state) => {
       state.filters = initialFilters;
-      state.products = state.fetchedProducts;
     },
   },
   selectors: {
-    selectProducts: (state) => state.products,
-    selectProductsStatus: (state) => state.status,
-    selectProductsError: (state) => state.error,
     selectProductsFilters: (state) => state.filters,
-    selectCategories: (state) =>
-      Array.from(new Set(state.fetchedProducts.map((p) => p.category))),
-    selectProductById: (state, id: number) =>
-      state.fetchedProducts.find((p) => p.id === id),
-    selectRecentlyViewedProducts: (state, ids: number[]) =>
-      ids
-        .map((id) => state.fetchedProducts.find((p) => p.id === id))
-        .filter((p) => p !== undefined),
   },
   extraReducers: (builder) => {
     builder.addAsyncThunk(fetchProducts, {
@@ -129,7 +78,6 @@ const slice = createSlice({
       },
       fulfilled: (state, action) => {
         state.status = "succeeded";
-        state.fetchedProducts = action.payload;
         state.products = action.payload;
       },
       rejected: (state, action) => {
@@ -139,15 +87,6 @@ const slice = createSlice({
     });
   },
 });
-
-// const selectRecentProducts = createSelector(
-//   (state: RootState) => state.products.fetchedProducts,
-//   selectRecentlyViewedProductsIds, // TODO: TBD
-//   (products, ids) =>
-//     ids
-//       .map((id) => state.fetchedProducts.find((p) => p.id === id))
-//       .filter((p) => p !== undefined),
-// );
 
 export default slice.reducer;
 
@@ -159,14 +98,55 @@ export const {
   resetFilters,
 } = slice.actions;
 
-export const {
-  selectProducts,
-  selectProductsStatus,
-  selectProductsError,
-  selectProductsFilters,
-  selectCategories,
-  selectProductById,
-  selectRecentlyViewedProducts,
-} = slice.selectors;
-
 export { fetchProducts };
+
+export const { selectProductsFilters } = slice.selectors;
+
+// Composite selector that applies all filters
+export const selectProducts = createSelector(
+  [
+    (state: { products: ProductsState }) => state.products.products,
+    (state: { products: ProductsState }) => state.products.filters,
+  ],
+  (products, filters) => {
+    let result = [...products];
+
+    // Apply category filter
+    if (filters.category) {
+      result = result.filter((p) => p.category === filters.category);
+    }
+
+    // Apply price range filter
+    result = result.filter(
+      (p) => p.price >= filters.minPrice && p.price <= filters.maxPrice,
+    );
+
+    // Apply search query filter
+    if (filters.searchQuery) {
+      const query = filters.searchQuery.toLowerCase();
+      result = result.filter(
+        (p) =>
+          p.title.toLowerCase().includes(query) ||
+          p.description.toLowerCase().includes(query),
+      );
+    }
+
+    // Apply sorting
+    switch (filters.sortBy) {
+      case "price-asc":
+        result = result.sort((a, b) => a.price - b.price);
+        break;
+      case "price-desc":
+        result = result.sort((a, b) => b.price - a.price);
+        break;
+      case "rating":
+        result = result.sort((a, b) => b.rating.rate - a.rating.rate);
+        break;
+      case "name":
+        result = result.sort((a, b) => a.title.localeCompare(b.title));
+        break;
+    }
+
+    return result;
+  },
+);

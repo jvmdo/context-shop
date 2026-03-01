@@ -11,8 +11,8 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
 import {
-  clearComparison,
-  removeFromComparison,
+  comparisonSlotRemoved,
+  comparisonSlotsCleared,
   selectComparisonSlots,
 } from "@/store/slices/comparison-slice";
 import {
@@ -72,7 +72,7 @@ export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
                           <button
                             type="button"
                             onClick={() =>
-                              dispatch(removeFromComparison(slot.product.id))
+                              dispatch(comparisonSlotRemoved(slot.product.id))
                             }
                             className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
                             aria-label={`Remove ${slot.product.title}`}
@@ -164,7 +164,7 @@ export function ComparisonModal({ open, onOpenChange }: ComparisonModalProps) {
         <div className="flex justify-end gap-2 pt-4 border-t border-border">
           <Button
             variant="outline"
-            onClick={() => dispatch(clearComparison())}
+            onClick={() => dispatch(comparisonSlotsCleared())}
             className="bg-transparent"
           >
             Clear All

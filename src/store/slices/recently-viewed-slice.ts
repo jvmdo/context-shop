@@ -1,7 +1,6 @@
 import { RootState } from "@/store";
-import { selectRecentlyViewedProducts } from "@/store/slices/products-slice";
 import { RecentlyViewedEntry } from "@/types";
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 const MAX_RECENT = 8;
 
@@ -46,9 +45,17 @@ export default slice.reducer;
 export const { historyCleared: recentProductsHistoryCleared, productViewed } =
   slice.actions;
 
-export const selectRecentProducts = (state: RootState) => {
-  const productIds = state.recentlyViewed.entries.map(
-    ({ productId }) => productId,
-  );
-  return selectRecentlyViewedProducts(state, productIds);
-};
+export const selectRecentProducts = createSelector(
+  [
+    (state: RootState) => state,
+    (state: RootState) => state.recentlyViewed.entries,
+  ],
+  (state, entries) => {
+    const products = state.products.products;
+    const productIds = entries.map(({ productId }) => productId);
+
+    return productIds
+      .map((id) => products.find((p) => p.id === id))
+      .filter((p) => p !== undefined);
+  },
+);

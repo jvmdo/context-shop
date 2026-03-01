@@ -13,12 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import {
-  clearError,
-  login,
-  selectAuthError,
-  selectAuthStatus,
-} from "@/store/slices/auth-slice";
+import { clearError, login } from "@/store/slices/auth-slice";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
@@ -29,8 +24,8 @@ interface LoginModalProps {
 
 export function LoginModal({ open, onOpenChange }: LoginModalProps) {
   const dispatch = useAppDispatch();
-  const status = useAppSelector(selectAuthStatus);
-  const error = useAppSelector(selectAuthError);
+  const status = useAppSelector((state) => state.auth.status);
+  const error = useAppSelector((state) => state.auth.error);
 
   const [email, setEmail] = useState("alex@contextshop.com");
   const [password, setPassword] = useState("password123");

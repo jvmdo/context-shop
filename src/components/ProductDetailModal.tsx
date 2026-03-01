@@ -15,19 +15,19 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAuthUser } from "@/store/slices/auth-slice";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
 import {
+  comparisonSlotToggled,
   selectCanAddToComparison,
   selectIsInComparison,
-  toggleComparisonSlot,
 } from "@/store/slices/comparison-slice";
 import { productViewed } from "@/store/slices/recently-viewed-slice";
 import {
+  makeSelectReviewsForProduct,
   reviewAdded,
   reviewLiked,
   reviewsForProductFetched,
   selectHasUserReviewed,
   selectProductAverageRating,
   selectProductReviewsCount,
-  selectReviewsForProduct,
 } from "@/store/slices/reviews-slice";
 import {
   selectIsInWishlist,
@@ -43,7 +43,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -144,6 +144,11 @@ export function ProductDetailModal({
 }
 
 function ProductReviews({ productId }: { productId: number }) {
+  const selectReviewsForProduct = useMemo(
+    () => makeSelectReviewsForProduct(),
+    [],
+  );
+
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectAuthUser);
   const reviews = useAppSelector((state) =>
@@ -337,7 +342,7 @@ function ToggleComparisonSlotButton({ product }: { product: Product }) {
     <Button
       variant="outline"
       className={`gap-2 bg-transparent ${inComparison ? "text-accent border-accent" : ""}`}
-      onClick={() => dispatch(toggleComparisonSlot(product))}
+      onClick={() => dispatch(comparisonSlotToggled(product))}
       disabled={!canAddToComparison && !inComparison}
     >
       <GitCompareArrows className="h-4 w-4" />

@@ -17,7 +17,7 @@ const slice = createSlice({
   name: "comparison",
   initialState,
   reducers: {
-    addSlot: {
+    slotAdded: {
       prepare: (product: Product) => {
         return { payload: { product, addedAt: Date.now() } };
       },
@@ -35,14 +35,14 @@ const slice = createSlice({
         state.slots.push(action.payload);
       },
     },
-    removeSlot: (state, action: PayloadAction<Product["id"]>) => {
+    slotRemoved: (state, action: PayloadAction<Product["id"]>) => {
       const slotIndex = findSlotIndex(state.slots, action.payload);
 
       if (slotIndex !== -1) {
         state.slots.splice(slotIndex, 1);
       }
     },
-    toggleSlot: {
+    slotToggled: {
       prepare: (product: Product) => {
         return { payload: { product, addedAt: Date.now() } };
       },
@@ -59,7 +59,7 @@ const slice = createSlice({
         }
       },
     },
-    clearAll: (state) => {
+    slotsCleared: (state) => {
       state.slots = [];
     },
   },
@@ -76,10 +76,10 @@ const slice = createSlice({
 export default slice.reducer;
 
 export const {
-  addSlot: addToComparison,
-  clearAll: clearComparison,
-  removeSlot: removeFromComparison,
-  toggleSlot: toggleComparisonSlot,
+  slotAdded: comparisonSlotAdded,
+  slotsCleared: comparisonSlotsCleared,
+  slotRemoved: comparisonSlotRemoved,
+  slotToggled: comparisonSlotToggled,
 } = slice.actions;
 
 export const {

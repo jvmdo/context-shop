@@ -9,9 +9,9 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
 import {
+  comparisonSlotToggled,
   selectCanAddToComparison,
   selectIsInComparison,
-  toggleComparisonSlot,
 } from "@/store/slices/comparison-slice";
 import {
   selectIsInWishlist,
@@ -128,7 +128,7 @@ function ToggleComparisonSlotButton({ product }: { product: Product }) {
       size="sm"
       variant="outline"
       className={`gap-1 bg-transparent ${inComparison ? "text-accent border-accent" : ""}`}
-      onClick={() => dispatch(toggleComparisonSlot(product))}
+      onClick={() => dispatch(comparisonSlotToggled(product))}
       disabled={!canAddToComparison && !inComparison}
     >
       <GitCompareArrows className="h-3 w-3" />

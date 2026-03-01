@@ -6,9 +6,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
 import {
+  comparisonSlotToggled,
   selectCanAddToComparison,
   selectIsInComparison,
-  toggleComparisonSlot,
 } from "@/store/slices/comparison-slice";
 import {
   selectIsInWishlist,
@@ -148,7 +148,7 @@ function ToggleComparisonSlotButton({ product }: { product: Product }) {
       className={`h-8 w-8 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card ${
         inComparison ? "text-accent" : "text-muted-foreground"
       }`}
-      onClick={() => dispatch(toggleComparisonSlot(product))}
+      onClick={() => dispatch(comparisonSlotToggled(product))}
       disabled={!canAddToComparison && !inComparison}
     >
       <GitCompareArrows className="h-4 w-4" />

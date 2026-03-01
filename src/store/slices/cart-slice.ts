@@ -18,7 +18,7 @@ const slice = createSlice({
   reducers: {
     addToCart: (state, action: PayloadAction<Product>) => {
       const id = action.payload.id;
-      const item = isInCart(state.items, id);
+      const item = findItemInCart(state.items, id);
 
       if (item) {
         item.quantity++;
@@ -44,7 +44,7 @@ const slice = createSlice({
         return;
       }
 
-      const item = isInCart(state.items, action.payload.productId);
+      const item = findItemInCart(state.items, action.payload.productId);
 
       if (item) {
         item.quantity = action.payload.quantity;
@@ -56,13 +56,17 @@ const slice = createSlice({
   },
   selectors: {
     selectCartItems: (state) => state.items,
-    selectIsInCart: (state, itemId: number) => isInCart(state.items, itemId),
-    selectCartTotalItems: (state) =>
-      state.items.reduce((total, item) => item.quantity + total, 0),
-    selectCartTotalPrice: (state) =>
-      state.items.reduce((total, item) => {
+    selectIsInCart: (state, itemId: number) => {
+      return findItemInCart(state.items, itemId) !== undefined;
+    },
+    selectCartTotalItems: (state) => {
+      return state.items.reduce((total, item) => item.quantity + total, 0);
+    },
+    selectCartTotalPrice: (state) => {
+      return state.items.reduce((total, item) => {
         return item.quantity * item.product.price + total;
-      }, 0),
+      }, 0);
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(orderPlaced.fulfilled, (state) => {
@@ -105,7 +109,7 @@ export const cartListener = (startAppListening: AppStartListening) => {
   This is utilities
 */
 
-function isInCart(cart: CartItem[], itemId: number) {
+function findItemInCart(cart: CartItem[], itemId: number) {
   return cart.find((item) => item.product.id === itemId);
 }
 

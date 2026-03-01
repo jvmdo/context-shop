@@ -1,12 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useAppSelector } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
+  fetchProducts,
   selectProducts,
-  selectProductsError,
   selectProductsFilters,
-  selectProductsStatus,
 } from "@/store/slices/products-slice";
 import {
   ChevronLeft,
@@ -22,11 +21,16 @@ import { ProductCard } from "./ProductCard";
 const ITEMS_PER_PAGE = 9;
 
 export function ProductGrid() {
+  const dispatch = useAppDispatch();
   const filteredProducts = useAppSelector(selectProducts);
   const filters = useAppSelector(selectProductsFilters);
-  const productsStatus = useAppSelector(selectProductsStatus);
-  const error = useAppSelector(selectProductsError);
+  const productsStatus = useAppSelector((state) => state.products.status);
+  const productsError = useAppSelector((state) => state.products.error);
   const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    dispatch(fetchProducts());
+  }, []);
 
   // Reset to page 1 whenever filters change
   useEffect(() => {
@@ -84,10 +88,14 @@ export function ProductGrid() {
         <div className="rounded-full bg-destructive/10 p-6 mb-4">
           <PackageSearch className="h-10 w-10 text-destructive" />
         </div>
-        <p className="text-destructive font-medium">{error}</p>
-        <p className="text-sm text-muted-foreground mt-1">
-          Please try again later
-        </p>
+        <p className="text-destructive font-medium">{productsError}</p>
+        <p className="text-sm text-muted-foreground mt-1">Please try again</p>
+        <button
+          className="p-3 bg-black mt-4 w-20 text-lg text-white rounded-md"
+          onClick={() => dispatch(fetchProducts())}
+        >
+          Retry
+        </button>
       </div>
     );
   }

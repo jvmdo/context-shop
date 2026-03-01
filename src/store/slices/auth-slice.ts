@@ -31,7 +31,7 @@ const login = createAsyncThunk("auth/login", async (params: LoginParams) => {
 });
 
 const logout = createAsyncThunk("auth/logout", async () => {
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await new Promise((resolve) => setTimeout(resolve, 800));
   return true;
 });
 
@@ -46,8 +46,6 @@ const slice = createSlice({
   },
   selectors: {
     selectAuthUser: (state) => state.user,
-    selectAuthStatus: (state) => state.status,
-    selectAuthError: (state) => state.error,
   },
   extraReducers: (builder) => {
     builder
@@ -65,7 +63,7 @@ const slice = createSlice({
         }),
       })
       .addAsyncThunk(logout, {
-        pending: (state) => ({ ...state, status: "idle" }),
+        pending: (state) => ({ ...state, status: "pending" }),
         fulfilled: (state) => ({
           ...state,
           status: "succeeded",
@@ -84,7 +82,6 @@ export default slice.reducer;
 
 export const { clearError } = slice.actions;
 
-export const { selectAuthUser, selectAuthStatus, selectAuthError } =
-  slice.selectors;
+export const { selectAuthUser } = slice.selectors;
 
 export { login, logout };

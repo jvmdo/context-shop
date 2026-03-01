@@ -3,8 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  clearComparison,
-  removeFromComparison,
+  comparisonSlotRemoved,
+  comparisonSlotsCleared,
   selectComparisonSlots,
 } from "@/store/slices/comparison-slice";
 import { GitCompareArrows, X } from "lucide-react";
@@ -49,7 +49,7 @@ export function ComparisonBar() {
                   <button
                     type="button"
                     onClick={() =>
-                      dispatch(removeFromComparison(slot.product.id))
+                      dispatch(comparisonSlotRemoved(slot.product.id))
                     }
                     className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                     aria-label={`Remove ${slot.product.title} from comparison`}
@@ -72,7 +72,7 @@ export function ComparisonBar() {
                 variant="outline"
                 size="sm"
                 className="bg-transparent"
-                onClick={() => dispatch(clearComparison())}
+                onClick={() => dispatch(comparisonSlotsCleared())}
               >
                 Clear
               </Button>

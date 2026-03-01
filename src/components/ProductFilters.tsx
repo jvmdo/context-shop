@@ -10,22 +10,28 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { RootState } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   filterProductsByCategory,
   filterProductsByPriceRange,
   resetFilters,
-  selectCategories,
   selectProductsFilters,
   sortProductsBy,
 } from "@/store/slices/products-slice";
 import type { ProductFilters } from "@/types";
+import { createSelector } from "@reduxjs/toolkit";
 import { X } from "lucide-react";
+
+const selectProductsCategories = createSelector(
+  (state: RootState) => state.products.products,
+  (products) => Array.from(new Set(products.map((p) => p.category))),
+);
 
 export function ProductFilters() {
   const dispatch = useAppDispatch();
   const filters = useAppSelector(selectProductsFilters);
-  const categories = useAppSelector(selectCategories);
+  const categories = useAppSelector(selectProductsCategories);
 
   const hasActiveFilters =
     filters.category !== null ||

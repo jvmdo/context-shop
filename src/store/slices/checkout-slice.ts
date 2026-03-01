@@ -30,10 +30,6 @@ const slice = createSlice({
     },
   },
   selectors: {
-    selectCheckoutState: (state) => state,
-    selectCheckoutOrders: (state) => state.orders,
-    selectStep: (state) => state.step,
-    selectOrdersCount: (state) => state.orders.length,
     selectLastOrder: (state) =>
       state.orders.length > 0 ? state.orders[0] : null,
   },
@@ -120,13 +116,7 @@ export const orderPlaced = createAppAsyncThunk(
   },
 );
 
-export const {
-  selectCheckoutOrders,
-  selectCheckoutState,
-  selectLastOrder,
-  selectOrdersCount,
-  selectStep: selectCheckoutStep,
-} = slice.selectors;
+export const { selectLastOrder } = slice.selectors;
 
 export const checkoutListener = (startAppListening: AppStartListening) => {
   startAppListening({

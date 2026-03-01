@@ -43,6 +43,8 @@ export function Header() {
   const [isRecentlyViewedOpen, setIsRecentlyViewedOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const authStatus = useAppSelector((state) => state.auth.status);
+
   // Callbacks for UserProfile stat cards.
   // We open the target sidebar without closing the profile -- Sheets stack
   // naturally, so closing the child sidebar reveals the profile underneath.
@@ -160,6 +162,7 @@ export function Header() {
                     size="sm"
                     onClick={() => dispatch(logout())}
                     className="bg-transparent"
+                    disabled={authStatus === "pending"}
                   >
                     Logout
                   </Button>

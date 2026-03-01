@@ -16,7 +16,7 @@ import {
   selectCartTotalPrice,
   updateCartItemQuantity,
 } from "@/store/slices/cart-slice";
-import { checkoutStarted, selectCheckoutStep } from "@/store/slices/checkout-slice";
+import { checkoutStarted } from "@/store/slices/checkout-slice";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -32,8 +32,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectCartItems);
   const totalPrice = useAppSelector(selectCartTotalPrice);
-  const checkoutStep = useAppSelector(selectCheckoutStep)
-  
+  const checkoutStep = useAppSelector((state) => state.checkout.step);
 
   const handleCheckout = () => {
     dispatch(checkoutStarted());

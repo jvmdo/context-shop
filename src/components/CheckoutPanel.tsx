@@ -20,7 +20,6 @@ import {
   checkoutReset,
   checkoutStepChanged,
   orderPlaced,
-  selectCheckoutState,
   selectLastOrder,
 } from "@/store/slices/checkout-slice";
 import { ShippingInfo } from "@/types";
@@ -50,7 +49,7 @@ const emptyShipping: ShippingInfo = {
 
 export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
   const dispatch = useAppDispatch();
-  const { step, status } = useAppSelector(selectCheckoutState);
+  const { step, status } = useAppSelector((state) => state.checkout);
   const lastOrder = useAppSelector(selectLastOrder);
   const cartItems = useAppSelector(selectCartItems);
   const totalPrice = useAppSelector(selectCartTotalPrice);
