@@ -1,18 +1,19 @@
+import { RootState } from "@/store";
 import { AppStartListening } from "@/store/listener-middleware";
 import { Notification } from "@/types";
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import {
+  createEntityAdapter,
+  createSlice,
+  PayloadAction,
+} from "@reduxjs/toolkit";
 
-interface NotificationsState {
-  notifications: Notification[];
-}
-
-const initialState: NotificationsState = {
-  notifications: [],
-};
+const adapter = createEntityAdapter<Notification>({
+  sortComparer: (a, b) => a.timestamp - b.timestamp,
+});
 
 const slice = createSlice({
   name: "notifications",
-  initialState,
+  initialState: adapter.getInitialState(),
   reducers: {
     notificationAdded: {
       prepare: (type: Notification["type"], message: string) => ({
@@ -24,25 +25,14 @@ const slice = createSlice({
         },
       }),
       reducer: (state, action: PayloadAction<Notification>) => {
-        state.notifications.push(action.payload);
+        adapter.addOne(state, action.payload);
       },
     },
-    notificationRemoved: (state, action) => {
-      const index = state.notifications.findIndex(
-        (n) => n.id === action.payload,
-      );
-
-      if (index !== -1) {
-        state.notifications.splice(index, 1);
-      }
+    notificationRemoved: (state, action: PayloadAction<Notification["id"]>) => {
+      adapter.removeOne(state, action.payload);
     },
     notificationsCleared: (state) => {
-      state.notifications = [];
-    },
-  },
-  selectors: {
-    selectNotifications: (state) => {
-      return state.notifications;
+      adapter.removeAll(state);
     },
   },
 });
@@ -52,7 +42,9 @@ export default slice.reducer;
 export const { notificationAdded, notificationRemoved, notificationsCleared } =
   slice.actions;
 
-export const { selectNotifications } = slice.selectors;
+export const { selectAll: selectNotifications } = adapter.getSelectors(
+  (state: RootState) => state.notifications,
+);
 
 export const notificationsListener = (startAppListening: AppStartListening) => {
   startAppListening({
