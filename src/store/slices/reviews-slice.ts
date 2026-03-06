@@ -4,15 +4,23 @@ import { AppStartListening } from "@/store/listener-middleware";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import { createAppAsyncThunk } from "@/store/with-types";
 import { CreateReview, Review } from "@/types";
-import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import {
+  createEntityAdapter,
+  createSelector,
+  createSlice,
+  EntityState,
+  PayloadAction,
+} from "@reduxjs/toolkit";
 
-interface ReviewsState {
-  reviews: Review[];
-  status: "idle" | "pending" | "success";
-}
+type ReviewStatus = "idle" | "pending" | "success";
+type ReviewState = EntityState<Review, string> & { status: ReviewStatus };
 
-const initialState: ReviewsState = {
-  reviews: [],
+const adapter = createEntityAdapter<Review>({
+  sortComparer: (a, b) => b.createdAt - a.createdAt,
+});
+
+const initialState: ReviewState = {
+  ...adapter.getInitialState(),
   status: "idle",
 };
 
@@ -20,27 +28,15 @@ const slice = createSlice({
   name: "reviews",
   initialState,
   reducers: {
-    reviewLiked: (state, action: PayloadAction<string>) => {
-      const review = state.reviews.find((r) => r.id === action.payload);
-      if (review) {
-        review.helpful++;
-      }
+    reviewLiked: (state, action: PayloadAction<Review["id"]>) => {
+      const likes = (state.entities[action.payload]?.helpful || 0) + 1;
+      adapter.updateOne(state, {
+        id: action.payload,
+        changes: { helpful: likes },
+      });
     },
-    reviewDeleted: (state, action: PayloadAction<string>) => {
-      const index = state.reviews.findIndex((r) => r.id !== action.payload);
-      if (index !== -1) {
-        state.reviews.splice(index, 1);
-      }
-    },
-  },
-  selectors: {
-    selectProductAverageRating: (state, productId: number | undefined) => {
-      const reviews = findReviewsByProductId(state.reviews, productId);
-      if (reviews.length === 0) return 0;
-      return reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-    },
-    selectProductReviewsCount: (state, productId: number | undefined) => {
-      return findReviewsByProductId(state.reviews, productId).length;
+    reviewDeleted: (state, action: PayloadAction<Review["id"]>) => {
+      adapter.removeOne(state, action.payload);
     },
   },
   extraReducers: (builder) => {
@@ -50,7 +46,7 @@ const slice = createSlice({
           state.status = "pending";
         },
         fulfilled: (state, action) => {
-          state.reviews.push(...action.payload);
+          adapter.addMany(state, action.payload);
           state.status = "success";
         },
         settled: (state) => {
@@ -59,7 +55,7 @@ const slice = createSlice({
       })
       .addAsyncThunk(reviewAdded, {
         fulfilled: (state, action) => {
-          state.reviews.push(action.payload);
+          adapter.addOne(state, action.payload);
         },
       });
   },
@@ -72,28 +68,19 @@ export const { reviewDeleted, reviewLiked } = slice.actions;
 export const reviewsForProductFetched = createAppAsyncThunk(
   "reviews/fetchedForProduct",
   async (productId: number, thunkApi) => {
-    const state = thunkApi.getState();
-    const cache = findReviewsByProductId(state.reviews.reviews, productId);
+    const reviews = selectAllReviews(thunkApi.getState());
+    const cache = findReviewsByProductId(reviews, productId);
 
     if (cache.length) {
       return [];
     }
 
     await new Promise((resolve) => setTimeout(resolve, 400));
-    const reviews = MOCK_REVIEWS.filter(
+    const reviewsForProduct = MOCK_REVIEWS.filter(
       (review) => review.productId === productId,
     );
 
-    return reviews;
-  },
-  {
-    condition(productId: number, thunkApi) {
-      const state = thunkApi.getState();
-      const reviewsStatus = state.reviews.status;
-      if (reviewsStatus !== "idle") {
-        return false;
-      }
-    },
+    return reviewsForProduct;
   },
 );
 
@@ -132,18 +119,44 @@ export const reviewAdded = createAppAsyncThunk(
   },
 );
 
-export const { selectProductAverageRating, selectProductReviewsCount } =
-  slice.selectors;
+const { selectAll: selectAllReviews } = adapter.getSelectors(
+  (state: RootState) => state.reviews,
+);
+
+export const selectProductAverageRating = (
+  state: RootState,
+  productId: number | undefined,
+) => {
+  const reviews = selectAllReviews(state);
+  const reviewsByProduct = findReviewsByProductId(reviews, productId);
+
+  if (reviewsByProduct.length === 0) return 0;
+
+  return (
+    reviewsByProduct.reduce((sum, r) => sum + r.rating, 0) /
+    reviewsByProduct.length
+  );
+};
+
+export const selectProductReviewsCount = (
+  state: RootState,
+  productId: number | undefined,
+) => {
+  const reviews = selectAllReviews(state);
+  return findReviewsByProductId(reviews, productId).length;
+};
 
 export const selectHasUserReviewed = (
   state: RootState,
   productId: number | undefined,
 ) => {
-  const { auth, reviews } = state;
+  const { auth } = state;
 
   if (!auth.user) return false;
 
-  return reviews.reviews.some(
+  const reviews = selectAllReviews(state);
+
+  return reviews.some(
     (r) => r.productId === productId && r.userId === auth.user?.id,
   );
 };
@@ -151,10 +164,13 @@ export const selectHasUserReviewed = (
 export const makeSelectReviewsForProduct = () => {
   return createSelector(
     [
-      (state: RootState) => state.reviews,
+      (state: RootState) => state,
       (state: RootState, productId: number) => productId,
     ],
-    (state, productId) => findReviewsByProductId(state.reviews, productId),
+    (state, productId) => {
+      const reviews = selectAllReviews(state);
+      return findReviewsByProductId(reviews, productId);
+    },
   );
 };
 

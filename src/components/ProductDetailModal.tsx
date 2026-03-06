@@ -24,7 +24,6 @@ import {
   makeSelectReviewsForProduct,
   reviewAdded,
   reviewLiked,
-  reviewsForProductFetched,
   selectHasUserReviewed,
   selectProductAverageRating,
   selectProductReviewsCount,
@@ -68,10 +67,10 @@ export function ProductDetailModal({
   );
 
   useEffect(() => {
-    if (open && product) {
-      dispatch(productViewed(product.id));
+    if (open && productId) {
+      dispatch(productViewed(productId));
     }
-  }, [open, product]);
+  }, [open, productId]);
 
   if (!product || !productId) return null;
 
@@ -161,10 +160,6 @@ function ProductReviews({ productId }: { productId: number }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [rating, setRating] = useState(5);
-
-  useEffect(() => {
-    dispatch(reviewsForProductFetched(productId));
-  }, []);
 
   const handleSubmitReview = (e: React.FormEvent) => {
     e.preventDefault();

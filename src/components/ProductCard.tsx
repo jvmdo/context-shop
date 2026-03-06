@@ -11,13 +11,18 @@ import {
   selectIsInComparison,
 } from "@/store/slices/comparison-slice";
 import {
+  reviewsForProductFetched,
+  selectProductAverageRating,
+  selectProductReviewsCount,
+} from "@/store/slices/reviews-slice";
+import {
   selectIsInWishlist,
   wishlistItemToggled,
 } from "@/store/slices/wishlist-slice";
 import type { Product } from "@/types";
 import { GitCompareArrows, Heart, ShoppingCart, Star } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProductDetailModal } from "./ProductDetailModal";
 import { QuickView } from "./QuickView";
 
@@ -27,6 +32,17 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const dispatch = useAppDispatch();
+  const rating = useAppSelector((state) =>
+    selectProductAverageRating(state, product.id),
+  );
+  const count = useAppSelector((state) =>
+    selectProductReviewsCount(state, product.id),
+  );
+
+  useEffect(() => {
+    dispatch(reviewsForProductFetched(product.id));
+  }, []);
 
   return (
     <>
@@ -72,11 +88,9 @@ export function ProductCard({ product }: ProductCardProps) {
           <div className="flex items-center gap-1 mt-2">
             <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
             <span className="text-sm text-muted-foreground">
-              {product.rating.rate}
+              {Number(rating.toFixed(2))}
             </span>
-            <span className="text-xs text-muted-foreground">
-              ({product.rating.count})
-            </span>
+            <span className="text-xs text-muted-foreground">({count})</span>
           </div>
 
           <div className="flex items-center justify-between mt-3">
