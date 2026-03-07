@@ -1,20 +1,31 @@
+import { RootState } from "@/store";
 import { AppStartListening } from "@/store/listener-middleware";
 import { selectCartTotalPrice } from "@/store/slices/cart-slice";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import { createAppAsyncThunk } from "@/store/with-types";
 import { CartItem, CheckoutStep, Order, ShippingInfo } from "@/types";
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import {
+  createEntityAdapter,
+  createSlice,
+  EntityState,
+  PayloadAction,
+} from "@reduxjs/toolkit";
 
-interface CheckoutState {
+type CheckoutSupplementaryState = {
   step: CheckoutStep;
-  orders: Order[];
   status: "idle" | "pending" | "success" | "failed";
   error?: string;
-}
+};
+
+type CheckoutState = EntityState<Order, string> & CheckoutSupplementaryState;
+
+const adapter = createEntityAdapter<Order>({
+  sortComparer: (a, b) => b.placedAt - a.placedAt,
+});
 
 const initialState: CheckoutState = {
+  ...adapter.getInitialState(),
   step: "idle",
-  orders: [],
   status: "idle",
 };
 
@@ -30,8 +41,9 @@ const slice = createSlice({
     },
   },
   selectors: {
-    selectLastOrder: (state) =>
-      state.orders.length > 0 ? state.orders[0] : null,
+    selectLastOrder: (state) => {
+      return state.ids.length > 0 ? state.entities[state.ids[0]] : null;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -47,7 +59,7 @@ const slice = createSlice({
         fulfilled: (state, action) => {
           state.status = "success";
           state.step = "confirmation";
-          state.orders = [action.payload, ...state.orders];
+          adapter.addOne(state, action.payload);
         },
         rejected: (state, action) => {
           state.status = "failed";
@@ -88,7 +100,7 @@ export const orderPlaced = createAppAsyncThunk(
   "checkout/order-placed",
   async (shippingInfo: ShippingInfo, thunkApi) => {
     const state = thunkApi.getState();
-    const { auth, cart, checkout } = state;
+    const { auth, cart } = state;
     const totalPrice = selectCartTotalPrice({ cart });
 
     if (!auth.user) {
@@ -112,11 +124,15 @@ export const orderPlaced = createAppAsyncThunk(
       total: totalPrice,
       placedAt: Date.now(),
     };
+
     return order;
   },
 );
 
 export const { selectLastOrder } = slice.selectors;
+
+export const { selectAll: selectOrders, selectTotal: selectOrdersCount } =
+  adapter.getSelectors((state: RootState) => state.checkout);
 
 export const checkoutListener = (startAppListening: AppStartListening) => {
   startAppListening({

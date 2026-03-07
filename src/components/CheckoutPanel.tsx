@@ -41,10 +41,10 @@ interface CheckoutPanelProps {
 
 const emptyShipping: ShippingInfo = {
   fullName: "",
-  address: "",
-  city: "",
-  zipCode: "",
-  country: "",
+  address: "123 Main Street",
+  city: "New York",
+  zipCode: "10001",
+  country: "United States",
 };
 
 export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
@@ -54,6 +54,7 @@ export function CheckoutPanel({ open, onOpenChange }: CheckoutPanelProps) {
   const cartItems = useAppSelector(selectCartItems);
   const totalPrice = useAppSelector(selectCartTotalPrice);
   const user = useAppSelector(selectAuthUser);
+
   const [shippingInfo, setShippingInfo] = useState(emptyShipping);
 
   const handleClose = () => {

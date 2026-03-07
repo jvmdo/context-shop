@@ -14,6 +14,7 @@ import {
   selectCartTotalItems,
   selectCartTotalPrice,
 } from "@/store/slices/cart-slice";
+import { selectOrders, selectOrdersCount } from "@/store/slices/checkout-slice";
 import { selectRecentProducts } from "@/store/slices/recently-viewed-slice";
 import { selectWishlistItems } from "@/store/slices/wishlist-slice";
 import {
@@ -47,8 +48,8 @@ export function UserProfile({
   const totalPrice = useAppSelector(selectCartTotalPrice);
   const wishlistItems = useAppSelector(selectWishlistItems);
   const recentProducts = useAppSelector(selectRecentProducts);
-  const orders = useAppSelector((state) => state.checkout.orders);
-  const ordersCount = useAppSelector((state) => state.checkout.orders.length);
+  const orders = useAppSelector(selectOrders);
+  const ordersCount = useAppSelector(selectOrdersCount);
 
   if (!user) return null;
 
