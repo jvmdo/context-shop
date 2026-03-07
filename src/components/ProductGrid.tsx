@@ -28,10 +28,6 @@ export function ProductGrid() {
   const productsError = useAppSelector((state) => state.products.error);
   const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => {
-    dispatch(fetchProducts());
-  }, []);
-
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setCurrentPage(1);

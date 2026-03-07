@@ -11,24 +11,27 @@ import reviewsReducer from "@/store/slices/reviews-slice";
 import wishlistReducer from "@/store/slices/wishlist-slice";
 import { configureStore } from "@reduxjs/toolkit";
 
-export const store = configureStore({
-  reducer: {
-    notifications: notificationsReducer,
-    auth: authReducer,
-    products: productsReducer,
-    cart: cartReducer,
-    wishlist: wishlistReducer,
-    comparison: comparisonReducer,
-    recentlyViewed: recentlyViewedReducer,
-    checkout: checkoutReducer,
-    reviews: reviewsReducer,
-  },
-  middleware: (getDefaultMiddleware) => {
-    return getDefaultMiddleware()
-      .prepend(authGuardMiddleware)
-      .concat(listenerMiddleware.middleware);
-  },
-});
+export const makeStore = () => {
+  return configureStore({
+    reducer: {
+      notifications: notificationsReducer,
+      auth: authReducer,
+      products: productsReducer,
+      cart: cartReducer,
+      wishlist: wishlistReducer,
+      comparison: comparisonReducer,
+      recentlyViewed: recentlyViewedReducer,
+      checkout: checkoutReducer,
+      reviews: reviewsReducer,
+    },
+    middleware: (getDefaultMiddleware) => {
+      return getDefaultMiddleware()
+        .prepend(authGuardMiddleware)
+        .concat(listenerMiddleware.middleware);
+    },
+  });
+};
 
-export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;
+export type AppStore = ReturnType<typeof makeStore>;
+export type RootState = ReturnType<AppStore["getState"]>;
+export type AppDispatch = AppStore["dispatch"];
