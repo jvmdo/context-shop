@@ -10,11 +10,11 @@ import {
 } from "@/components/ui/sheet";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  clearCart,
-  removeFromCart,
+  cartCleared,
+  cartItemQuantityUpdated,
+  cartItemRemoved,
   selectCartItems,
   selectCartTotalPrice,
-  updateCartItemQuantity,
 } from "@/store/slices/cart-slice";
 import { checkoutStarted } from "@/store/slices/checkout-slice";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
@@ -98,7 +98,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                             className="h-7 w-7 bg-transparent"
                             onClick={() =>
                               dispatch(
-                                updateCartItemQuantity({
+                                cartItemQuantityUpdated({
                                   productId: item.product.id,
                                   quantity: item.quantity - 1,
                                 }),
@@ -116,7 +116,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                             className="h-7 w-7 bg-transparent"
                             onClick={() =>
                               dispatch(
-                                updateCartItemQuantity({
+                                cartItemQuantityUpdated({
                                   productId: item.product.id,
                                   quantity: item.quantity + 1,
                                 }),
@@ -130,7 +130,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                             size="icon"
                             className="h-7 w-7 ml-auto text-muted-foreground hover:text-destructive"
                             onClick={() =>
-                              dispatch(removeFromCart(item.product.id))
+                              dispatch(cartItemRemoved(item.product.id))
                             }
                           >
                             <Trash2 className="h-4 w-4" />
@@ -153,7 +153,7 @@ export function CartSidebar({ open, onOpenChange }: CartSidebarProps) {
                 <Button
                   variant="outline"
                   className="w-full bg-transparent"
-                  onClick={() => dispatch(clearCart())}
+                  onClick={() => dispatch(cartCleared())}
                 >
                   Clear Cart
                 </Button>

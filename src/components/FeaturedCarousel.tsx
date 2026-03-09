@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { MOCK_FEATURED_PRODUCTS } from "@/lib/mock-data";
 import { RootState } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { addToCart } from "@/store/slices/cart-slice";
+import { cartItemAdded } from "@/store/slices/cart-slice";
 import { productViewed } from "@/store/slices/recently-viewed-slice";
 import type { Product } from "@/types";
 import { createSelector } from "@reduxjs/toolkit";
@@ -184,7 +184,7 @@ export function FeaturedCarousel() {
                 <Button
                   className="gap-2"
                   onClick={() => {
-                    dispatch(addToCart(current));
+                    dispatch(cartItemAdded(current));
                     dispatch(productViewed(current.id));
                   }}
                 >

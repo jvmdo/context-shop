@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import { cartItemAdded, selectIsInCart } from "@/store/slices/cart-slice";
 import {
   comparisonSlotToggled,
   selectCanAddToComparison,
@@ -26,9 +26,6 @@ interface QuickViewProps {
 }
 
 export function QuickView({ product, onOpenDetail }: QuickViewProps) {
-  const dispatch = useAppDispatch();
-  const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
-
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -66,16 +63,7 @@ export function QuickView({ product, onOpenDetail }: QuickViewProps) {
           </p>
 
           <div className="space-y-2">
-            <Button
-              size="sm"
-              className="w-full gap-1"
-              variant={isInCart ? "secondary" : "default"}
-              onClick={() => dispatch(addToCart(product))}
-            >
-              <ShoppingCart className="h-3.5 w-3.5" />
-              {isInCart ? "Add More" : "Add to Cart"}
-            </Button>
-
+            <AddToCartButton product={product} />
             <div className="grid grid-cols-2 gap-2">
               <ToggleWishlistItemButton product={product} />
               <ToggleComparisonSlotButton product={product} />
@@ -133,6 +121,23 @@ function ToggleComparisonSlotButton({ product }: { product: Product }) {
     >
       <GitCompareArrows className="h-3 w-3" />
       <span className="text-xs">{inComparison ? "Added" : "Cmp"}</span>
+    </Button>
+  );
+}
+
+function AddToCartButton({ product }: { product: Product }) {
+  const dispatch = useAppDispatch();
+  const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
+
+  return (
+    <Button
+      size="sm"
+      className="w-full gap-1"
+      variant={isInCart ? "secondary" : "default"}
+      onClick={() => dispatch(cartItemAdded(product))}
+    >
+      <ShoppingCart className="h-3.5 w-3.5" />
+      {isInCart ? "Add More" : "Add to Cart"}
     </Button>
   );
 }

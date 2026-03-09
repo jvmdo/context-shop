@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import { cartItemAdded, selectIsInCart } from "@/store/slices/cart-slice";
 import {
   comparisonSlotToggled,
   selectCanAddToComparison,
@@ -119,7 +119,7 @@ function AddToCartButton({ product }: { product: Product }) {
     <Button
       size="sm"
       variant={isInCart ? "secondary" : "default"}
-      onClick={() => dispatch(addToCart(product))}
+      onClick={() => dispatch(cartItemAdded(product))}
       className="gap-1"
     >
       <ShoppingCart className="h-3.5 w-3.5" />

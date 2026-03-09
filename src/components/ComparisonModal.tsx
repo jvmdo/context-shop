@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import { cartItemAdded, selectIsInCart } from "@/store/slices/cart-slice";
 import {
   comparisonSlotRemoved,
   comparisonSlotsCleared,
@@ -190,7 +190,7 @@ function ProductSlot({ product }: { product: Product }) {
           size="sm"
           variant={isInCart ? "secondary" : "default"}
           className="w-full gap-1"
-          onClick={() => dispatch(addToCart(product))}
+          onClick={() => dispatch(cartItemAdded(product))}
         >
           <ShoppingCart className="h-3.5 w-3.5" />
           {isInCart ? "In Cart" : "Add"}

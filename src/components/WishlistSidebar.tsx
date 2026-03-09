@@ -9,7 +9,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import { cartItemAdded, selectIsInCart } from "@/store/slices/cart-slice";
 import {
   selectWishlistItems,
   wishlistCleared,
@@ -123,7 +123,7 @@ function AddToCartButton({ product }: { product: Product }) {
   const isInCart = useAppSelector((state) => selectIsInCart(state, product.id));
 
   const handleMoveToCart = (product: Product) => {
-    dispatch(addToCart(product));
+    dispatch(cartItemAdded(product));
     dispatch(wishlistItemRemoved(product.id));
   };
 

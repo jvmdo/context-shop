@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectAuthUser } from "@/store/slices/auth-slice";
-import { addToCart, selectIsInCart } from "@/store/slices/cart-slice";
+import { cartItemAdded, selectIsInCart } from "@/store/slices/cart-slice";
 import {
   comparisonSlotToggled,
   selectCanAddToComparison,
@@ -300,7 +300,7 @@ function AddToCartButton({ product }: { product: Product }) {
     <Button
       className="w-full gap-2"
       variant={isInCart ? "secondary" : "default"}
-      onClick={() => dispatch(addToCart(product))}
+      onClick={() => dispatch(cartItemAdded(product))}
     >
       <ShoppingCart className="h-4 w-4" />
       {isInCart ? "Add Another" : "Add to Cart"}

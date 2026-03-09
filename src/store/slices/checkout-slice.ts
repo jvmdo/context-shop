@@ -1,9 +1,12 @@
 import { RootState } from "@/store";
 import { AppStartListening } from "@/store/listener-middleware";
-import { selectCartTotalPrice } from "@/store/slices/cart-slice";
+import {
+  selectCartItems,
+  selectCartTotalPrice,
+} from "@/store/slices/cart-slice";
 import { notificationAdded } from "@/store/slices/notifications-slice";
 import { createAppAsyncThunk } from "@/store/with-types";
-import { CartItem, CheckoutStep, Order, ShippingInfo } from "@/types";
+import { CheckoutStep, Order, ShippingInfo } from "@/types";
 import {
   createEntityAdapter,
   createSlice,
@@ -78,7 +81,8 @@ export const checkoutStarted = createAppAsyncThunk(
   "checkout/started",
   async (_, thunkApi) => {
     const state = thunkApi.getState();
-    const { auth, cart } = state;
+    const cartItems = selectCartItems(state);
+    const { auth } = state;
 
     if (!auth.user) {
       thunkApi.dispatch(
@@ -87,7 +91,7 @@ export const checkoutStarted = createAppAsyncThunk(
       throw new Error();
     }
 
-    if (cart.items.length === 0) {
+    if (cartItems.length === 0) {
       thunkApi.dispatch(notificationAdded("warning", "Your cart is empty"));
       throw new Error();
     }
@@ -102,6 +106,7 @@ export const orderPlaced = createAppAsyncThunk(
     const state = thunkApi.getState();
     const { auth, cart } = state;
     const totalPrice = selectCartTotalPrice({ cart });
+    const cartItems = selectCartItems(state);
 
     if (!auth.user) {
       throw new Error("User not logged in.", { cause: "auth" });
@@ -119,7 +124,7 @@ export const orderPlaced = createAppAsyncThunk(
 
     const order: Order = {
       id: `ORD-${Date.now().toString(36).toUpperCase()}`,
-      items: cart.items as CartItem[],
+      items: cartItems,
       shipping: shippingInfo,
       total: totalPrice,
       placedAt: Date.now(),
