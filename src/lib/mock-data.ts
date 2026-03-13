@@ -206,7 +206,7 @@ function generateReviews(products: Product[], users: User[]): Review[] {
   const reviews: Review[] = [];
 
   for (const product of products) {
-    const reviewCount = faker.number.int({ min: 0, max: 4 });
+    const reviewCount = faker.number.int({ min: 0, max: 400 });
     for (let i = 0; i < reviewCount; i++) {
       const user = users[faker.number.int({ min: 0, max: users.length - 1 })];
       reviews.push({
@@ -235,6 +235,19 @@ export const MOCK_REVIEWS: Review[] = generateReviews(
   MOCK_PRODUCTS,
   MOCK_USERS,
 );
+
+MOCK_PRODUCTS.forEach((product) => {
+  const productReviews = MOCK_REVIEWS.filter(
+    (review) => review.productId === product.id,
+  );
+  const totalRating = productReviews.reduce(
+    (sum, review) => sum + review.rating,
+    0,
+  );
+  const avgRating =
+    productReviews.length > 0 ? totalRating / productReviews.length : 0;
+  product.rating.rate = avgRating;
+});
 
 // Featured products placeholder
 const makeFeaturedPlaceholder = () => {

@@ -49,9 +49,6 @@ const slice = createSlice({
           adapter.addMany(state, action.payload);
           state.status = "success";
         },
-        settled: (state) => {
-          state.status = "idle";
-        },
       })
       .addAsyncThunk(reviewAdded, {
         fulfilled: (state, action) => {
@@ -163,14 +160,8 @@ export const selectHasUserReviewed = (
 
 export const makeSelectReviewsForProduct = () => {
   return createSelector(
-    [
-      (state: RootState) => state,
-      (state: RootState, productId: number) => productId,
-    ],
-    (state, productId) => {
-      const reviews = selectAllReviews(state);
-      return findReviewsByProductId(reviews, productId);
-    },
+    [selectAllReviews, (_, productId: number) => productId],
+    (reviews, productId) => findReviewsByProductId(reviews, productId),
   );
 };
 

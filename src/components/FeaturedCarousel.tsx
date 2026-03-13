@@ -3,10 +3,15 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MOCK_FEATURED_PRODUCTS } from "@/lib/mock-data";
-import { RootState } from "@/store";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { cartItemAdded } from "@/store/slices/cart-slice";
+import { cartItemAdded, selectIsInCart } from "@/store/slices/cart-slice";
+import { selectAllProducts } from "@/store/slices/products-slice";
 import { productViewed } from "@/store/slices/recently-viewed-slice";
+import {
+  reviewsForProductFetched,
+  selectProductAverageRating,
+  selectProductReviewsCount,
+} from "@/store/slices/reviews-slice";
 import type { Product } from "@/types";
 import { createSelector } from "@reduxjs/toolkit";
 import {
@@ -14,6 +19,7 @@ import {
   ChevronRight,
   Pause,
   Play,
+  PlusCircle,
   ShoppingCart,
   Star,
 } from "lucide-react";
@@ -23,17 +29,11 @@ import { ProductDetailModal } from "./ProductDetailModal";
 
 const AUTOPLAY_INTERVAL = 4000;
 
-const selectFeaturedProducts = createSelector(
-  (state: RootState) => state.products.products,
-  (products) => {
-    return products.length > 0
-      ? products.toSorted((a, b) => b.rating.rate - a.rating.rate).slice(0, 8)
-      : MOCK_FEATURED_PRODUCTS;
-  },
-);
+const selectFeaturedProducts = createSelector(selectAllProducts, (products) => {
+  return products.length > 0 ? products.slice(0, 8) : MOCK_FEATURED_PRODUCTS;
+});
 
 export function FeaturedCarousel() {
-  const dispatch = useAppDispatch();
   const featured = useAppSelector(selectFeaturedProducts);
 
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -72,11 +72,6 @@ export function FeaturedCarousel() {
 
     return () => clearInterval(timer);
   }, [isAutoPlaying, featured.length]);
-
-  const handleOpenDetail = (product: Product) => {
-    dispatch(productViewed(product.id));
-    setDetailProduct(product);
-  };
 
   const current = featured[currentIndex];
 
@@ -137,63 +132,7 @@ export function FeaturedCarousel() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Hero card */}
         <div className="lg:col-span-2 relative overflow-hidden rounded-2xl bg-card border border-border group">
-          <div className="flex flex-col sm:flex-row h-full">
-            <button
-              type="button"
-              className="relative aspect-square sm:aspect-auto sm:w-1/2 bg-secondary cursor-pointer"
-              onClick={() => handleOpenDetail(current)}
-              aria-label={`View details for ${current.title}`}
-            >
-              <Image
-                src={current.image || "/placeholder.svg"}
-                alt={current.title}
-                fill={true}
-                loading="eager"
-                className="object-cover p-6 group-hover:scale-105 transition-transform duration-500"
-              />
-              <Badge className="absolute top-4 left-4 bg-accent text-accent-foreground capitalize">
-                {current.category}
-              </Badge>
-            </button>
-            <div className="flex flex-col justify-center p-6 sm:w-1/2">
-              <div className="flex items-center gap-1 mb-2">
-                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                <span className="text-sm font-medium text-foreground">
-                  {current.rating.rate}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  ({current.rating.count} reviews)
-                </span>
-              </div>
-              <button
-                type="button"
-                className="text-left cursor-pointer"
-                onClick={() => handleOpenDetail(current)}
-              >
-                <h3 className="text-xl font-bold text-foreground mb-2 text-balance hover:text-accent transition-colors">
-                  {current.title}
-                </h3>
-              </button>
-              <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed mb-4">
-                {current.description}
-              </p>
-              <div className="flex items-center gap-4">
-                <span className="text-2xl font-bold text-accent">
-                  ${current.price.toFixed(2)}
-                </span>
-                <Button
-                  className="gap-2"
-                  onClick={() => {
-                    dispatch(cartItemAdded(current));
-                    dispatch(productViewed(current.id));
-                  }}
-                >
-                  <ShoppingCart className="h-4 w-4" />
-                  Add to Cart
-                </Button>
-              </div>
-            </div>
-          </div>
+          <ProductCard product={current} setDetailProduct={setDetailProduct} />
 
           {/* Autoplay progress bar */}
           {isAutoPlaying && (
@@ -209,35 +148,11 @@ export function FeaturedCarousel() {
         {/* Side stack */}
         <div className="hidden lg:flex flex-col gap-4">
           {visibleItems.slice(1, 3).map((product) => (
-            <button
+            <MiniProductCard
               key={product.id}
-              type="button"
-              className="flex-1 flex items-center gap-4 rounded-xl bg-card border border-border p-4 hover:border-foreground/20 transition-colors cursor-pointer text-left"
-              onClick={() => handleOpenDetail(product)}
-            >
-              <div className="relative h-20 w-20 rounded-lg bg-secondary overflow-hidden shrink-0">
-                <Image
-                  src={product.image || "/placeholder.svg"}
-                  alt={product.title}
-                  fill
-                  className="object-cover p-2"
-                />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h4 className="text-sm font-medium text-foreground line-clamp-2">
-                  {product.title}
-                </h4>
-                <div className="flex items-center gap-1 mt-1">
-                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                  <span className="text-xs text-muted-foreground">
-                    {product.rating.rate}
-                  </span>
-                </div>
-                <span className="text-sm font-bold text-accent mt-1 block">
-                  ${product.price.toFixed(2)}
-                </span>
-              </div>
-            </button>
+              product={product}
+              setDetailProduct={setDetailProduct}
+            />
           ))}
         </div>
       </div>
@@ -271,5 +186,149 @@ export function FeaturedCarousel() {
         }}
       />
     </section>
+  );
+}
+
+interface ProductCardProps {
+  product: Product;
+  setDetailProduct: (product: Product) => void;
+}
+
+function ProductCard({ product, setDetailProduct }: ProductCardProps) {
+  const productId = product.id;
+
+  const dispatch = useAppDispatch();
+  const rate = useAppSelector((state) =>
+    selectProductAverageRating(state, productId),
+  );
+  const reviewsCount = useAppSelector((state) =>
+    selectProductReviewsCount(state, productId),
+  );
+  const isInCart = useAppSelector((state) => selectIsInCart(state, productId));
+  const productsStatus = useAppSelector((state) => state.products.status);
+
+  const handleOpenDetail = (product: Product) => {
+    dispatch(productViewed(productId));
+    setDetailProduct(product);
+  };
+
+  useEffect(() => {
+    if (productsStatus === "succeeded") {
+      dispatch(reviewsForProductFetched(productId));
+    }
+  }, [productsStatus, productId]);
+
+  return (
+    <div className="flex flex-col sm:flex-row h-full">
+      <button
+        type="button"
+        className="relative aspect-square sm:aspect-auto sm:w-1/2 bg-secondary cursor-pointer"
+        onClick={() => handleOpenDetail(product)}
+        aria-label={`View details for ${product.title}`}
+      >
+        <Image
+          src={product.image || "/placeholder.svg"}
+          alt={product.title}
+          fill={true}
+          loading="eager"
+          className="object-cover p-6 group-hover:scale-105 transition-transform duration-500"
+        />
+        <Badge className="absolute top-4 left-4 bg-accent text-accent-foreground capitalize">
+          {product.category}
+        </Badge>
+      </button>
+      <div className="flex flex-col justify-center p-6 sm:w-1/2">
+        <div className="flex items-center gap-1 mb-2">
+          <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+          <span className="text-sm font-medium text-foreground">
+            {rate.toFixed(2)}
+          </span>
+          <span className="text-xs text-muted-foreground">{reviewsCount}</span>
+        </div>
+        <button
+          type="button"
+          className="text-left cursor-pointer"
+          onClick={() => handleOpenDetail(product)}
+        >
+          <h3 className="text-xl font-bold text-foreground mb-2 text-balance hover:text-accent transition-colors">
+            {product.title}
+          </h3>
+        </button>
+        <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed mb-4">
+          {product.description}
+        </p>
+        <div className="flex items-center gap-4">
+          <span className="text-2xl font-bold text-accent">
+            ${product.price.toFixed(2)}
+          </span>
+          <Button
+            className={isInCart ? "bg-gray-600" : ""}
+            onClick={() => {
+              dispatch(cartItemAdded(product));
+              dispatch(productViewed(product.id));
+            }}
+          >
+            {isInCart ? (
+              <PlusCircle className="h-4 w-4" />
+            ) : (
+              <ShoppingCart className="h-4 w-4" />
+            )}
+            Add to Cart
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MiniProductCard({ product, setDetailProduct }: ProductCardProps) {
+  const productId = product.id;
+
+  const dispatch = useAppDispatch();
+  const rate = useAppSelector((state) =>
+    selectProductAverageRating(state, productId),
+  );
+  const productsStatus = useAppSelector((state) => state.products.status);
+
+  const handleOpenDetail = (product: Product) => {
+    dispatch(productViewed(productId));
+    setDetailProduct(product);
+  };
+
+  useEffect(() => {
+    if (productsStatus === "succeeded") {
+      dispatch(reviewsForProductFetched(productId));
+    }
+  }, [productsStatus, productId]);
+
+  return (
+    <button
+      type="button"
+      className="flex-1 flex items-center gap-4 rounded-xl bg-card border border-border p-4 hover:border-foreground/20 transition-colors cursor-pointer text-left"
+      onClick={() => handleOpenDetail(product)}
+    >
+      <div className="relative h-20 w-20 rounded-lg bg-secondary overflow-hidden shrink-0">
+        <Image
+          src={product.image || "/placeholder.svg"}
+          alt={product.title}
+          fill
+          className="object-cover p-2"
+        />
+      </div>
+      <div className="flex-1 min-w-0">
+        <h4 className="text-sm font-medium text-foreground line-clamp-2">
+          {product.title}
+        </h4>
+        <div className="flex items-center gap-1 mt-1">
+          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+          <span className="text-xs text-muted-foreground">
+            {rate.toFixed(2)}
+          </span>
+        </div>
+        <span className="text-sm font-bold text-accent mt-1 block">
+          ${product.price.toFixed(2)}
+        </span>
+      </div>
+    </button>
   );
 }

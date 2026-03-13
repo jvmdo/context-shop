@@ -1,10 +1,16 @@
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
+import { RootState } from "@/store";
 import { createAppAsyncThunk } from "@/store/with-types";
 import { Product, ProductFilters } from "@/types";
-import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import {
+  createEntityAdapter,
+  createSelector,
+  createSlice,
+  EntityState,
+  PayloadAction,
+} from "@reduxjs/toolkit";
 
-interface ProductsState {
-  products: Product[];
+interface ProductsState extends EntityState<Product, number> {
   filters: ProductFilters;
   status: "idle" | "pending" | "succeeded" | "failed";
   error?: string;
@@ -18,8 +24,12 @@ const initialFilters: ProductFilters = {
   searchQuery: "",
 };
 
+const adapter = createEntityAdapter<Product>({
+  sortComparer: (a, b) => b.rating.rate - a.rating.rate,
+});
+
 const initialState: ProductsState = {
-  products: [],
+  ...adapter.getInitialState(),
   filters: initialFilters,
   status: "idle",
 };
@@ -78,7 +88,7 @@ const slice = createSlice({
       },
       fulfilled: (state, action) => {
         state.status = "succeeded";
-        state.products = action.payload;
+        adapter.setAll(state, action.payload);
       },
       rejected: (state, action) => {
         state.status = "failed";
@@ -101,15 +111,18 @@ export const {
 export { fetchProducts };
 
 export const { selectProductsFilters } = slice.selectors;
+export const { selectAll: selectAllProducts } = adapter.getSelectors(
+  (state: RootState) => state.products,
+);
 
 // Composite selector that applies all filters
 export const selectProducts = createSelector(
   [
-    (state: { products: ProductsState }) => state.products.products,
+    selectAllProducts,
     (state: { products: ProductsState }) => state.products.filters,
   ],
   (products, filters) => {
-    let result = [...products];
+    let result = products;
 
     // Apply category filter
     if (filters.category) {
@@ -134,16 +147,16 @@ export const selectProducts = createSelector(
     // Apply sorting
     switch (filters.sortBy) {
       case "price-asc":
-        result = result.sort((a, b) => a.price - b.price);
+        result = result.toSorted((a, b) => a.price - b.price);
         break;
       case "price-desc":
-        result = result.sort((a, b) => b.price - a.price);
+        result = result.toSorted((a, b) => b.price - a.price);
         break;
       case "rating":
-        result = result.sort((a, b) => b.rating.rate - a.rating.rate);
+        result = result.toSorted((a, b) => b.rating.rate - a.rating.rate);
         break;
       case "name":
-        result = result.sort((a, b) => a.title.localeCompare(b.title));
+        result = result.toSorted((a, b) => a.title.localeCompare(b.title));
         break;
     }
 

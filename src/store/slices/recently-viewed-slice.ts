@@ -1,4 +1,5 @@
 import { RootState } from "@/store";
+import { selectAllProducts } from "@/store/slices/products-slice";
 import { RecentlyViewedEntry } from "@/types";
 import { createSelector, createSlice, PayloadAction } from "@reduxjs/toolkit";
 
@@ -46,12 +47,8 @@ export const { historyCleared: recentProductsHistoryCleared, productViewed } =
   slice.actions;
 
 export const selectRecentProducts = createSelector(
-  [
-    (state: RootState) => state,
-    (state: RootState) => state.recentlyViewed.entries,
-  ],
-  (state, entries) => {
-    const products = state.products.products;
+  [selectAllProducts, (state: RootState) => state.recentlyViewed.entries],
+  (products, entries) => {
     const productIds = entries.map(({ productId }) => productId);
 
     return productIds
