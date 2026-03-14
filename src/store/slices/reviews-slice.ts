@@ -62,10 +62,67 @@ export default slice.reducer;
 
 export const { reviewDeleted, reviewLiked } = slice.actions;
 
+/* 
+  SELECTORS
+*/
+
+const selectors = adapter.getSelectors((state: RootState) => state.reviews);
+
+export const { selectById: selectReviewById } = selectors;
+
+export const makeSelectReviewIds = () =>
+  createSelector(
+    [selectors.selectAll, (_, productId: number) => productId],
+    (reviews, productId) =>
+      findReviewsByProductId(reviews, productId).map((review) => review.id),
+  );
+
+export const selectProductAverageRating = (
+  state: RootState,
+  productId: number | undefined,
+) => {
+  const reviews = selectors.selectAll(state);
+  const reviewsByProduct = findReviewsByProductId(reviews, productId);
+
+  if (reviewsByProduct.length === 0) return 0;
+
+  return (
+    reviewsByProduct.reduce((sum, r) => sum + r.rating, 0) /
+    reviewsByProduct.length
+  );
+};
+
+export const selectProductReviewsCount = (
+  state: RootState,
+  productId: number | undefined,
+) => {
+  const reviews = selectors.selectAll(state);
+  return findReviewsByProductId(reviews, productId).length;
+};
+
+export const selectHasUserReviewed = (
+  state: RootState,
+  productId: number | undefined,
+) => {
+  const { auth } = state;
+
+  if (!auth.user) return false;
+
+  const reviews = selectors.selectAll(state);
+
+  return reviews.some(
+    (r) => r.productId === productId && r.userId === auth.user?.id,
+  );
+};
+
+/* 
+  THUNKS
+*/
+
 export const reviewsForProductFetched = createAppAsyncThunk(
   "reviews/fetchedForProduct",
   async (productId: number, thunkApi) => {
-    const reviews = selectAllReviews(thunkApi.getState());
+    const reviews = selectors.selectAll(thunkApi.getState());
     const cache = findReviewsByProductId(reviews, productId);
 
     if (cache.length) {
@@ -116,57 +173,8 @@ export const reviewAdded = createAppAsyncThunk(
   },
 );
 
-const { selectAll: selectAllReviews } = adapter.getSelectors(
-  (state: RootState) => state.reviews,
-);
-
-export const selectProductAverageRating = (
-  state: RootState,
-  productId: number | undefined,
-) => {
-  const reviews = selectAllReviews(state);
-  const reviewsByProduct = findReviewsByProductId(reviews, productId);
-
-  if (reviewsByProduct.length === 0) return 0;
-
-  return (
-    reviewsByProduct.reduce((sum, r) => sum + r.rating, 0) /
-    reviewsByProduct.length
-  );
-};
-
-export const selectProductReviewsCount = (
-  state: RootState,
-  productId: number | undefined,
-) => {
-  const reviews = selectAllReviews(state);
-  return findReviewsByProductId(reviews, productId).length;
-};
-
-export const selectHasUserReviewed = (
-  state: RootState,
-  productId: number | undefined,
-) => {
-  const { auth } = state;
-
-  if (!auth.user) return false;
-
-  const reviews = selectAllReviews(state);
-
-  return reviews.some(
-    (r) => r.productId === productId && r.userId === auth.user?.id,
-  );
-};
-
-export const makeSelectReviewsForProduct = () => {
-  return createSelector(
-    [selectAllReviews, (_, productId: number) => productId],
-    (reviews, productId) => findReviewsByProductId(reviews, productId),
-  );
-};
-
 /* 
-  Listener
+  LISTENERS
 */
 
 export const reviewsListener = (startAppListening: AppStartListening) => {

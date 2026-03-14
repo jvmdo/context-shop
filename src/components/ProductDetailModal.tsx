@@ -1,5 +1,4 @@
 "use client";
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,12 +20,13 @@ import {
 } from "@/store/slices/comparison-slice";
 import { productViewed } from "@/store/slices/recently-viewed-slice";
 import {
-  makeSelectReviewsForProduct,
+  makeSelectReviewIds,
   reviewAdded,
   reviewLiked,
   selectHasUserReviewed,
   selectProductAverageRating,
   selectProductReviewsCount,
+  selectReviewById,
 } from "@/store/slices/reviews-slice";
 import {
   selectIsInWishlist,
@@ -57,21 +57,6 @@ export function ProductDetailModal({
 }: ProductDetailModalProps) {
   const productId = product?.id;
 
-  const dispatch = useAppDispatch();
-
-  const reviewCount = useAppSelector((state) =>
-    selectProductReviewsCount(state, productId),
-  );
-  const avgRating = useAppSelector((state) =>
-    selectProductAverageRating(state, productId),
-  );
-
-  useEffect(() => {
-    if (open && productId) {
-      dispatch(productViewed(productId));
-    }
-  }, [open, productId]);
-
   if (!product || !productId) return null;
 
   return (
@@ -93,25 +78,8 @@ export function ProductDetailModal({
               className="object-cover p-6"
             />
           </div>
-
           <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star
-                    key={i}
-                    className={`h-4 w-4 ${
-                      i < Math.round(avgRating)
-                        ? "fill-amber-400 text-amber-400"
-                        : "text-muted-foreground"
-                    }`}
-                  />
-                ))}
-              </div>
-              <span className="text-sm text-muted-foreground">
-                {avgRating.toFixed(1)} ({reviewCount} reviews)
-              </span>
-            </div>
+            <ProductReviewsInfo productId={productId} />
 
             <p className="text-3xl font-bold text-accent">
               ${product.price.toFixed(2)}
@@ -127,7 +95,6 @@ export function ProductDetailModal({
 
             <div className="flex flex-col gap-2 mt-auto">
               <AddToCartButton product={product} />
-
               <div className="grid grid-cols-2 gap-2">
                 <ToggleWishlistItemButton product={product} />
                 <ToggleComparisonSlotButton product={product} />
@@ -135,24 +102,61 @@ export function ProductDetailModal({
             </div>
           </div>
         </div>
-
         <ProductReviews productId={productId} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function ProductReviews({ productId }: { productId: number }) {
-  const selectReviewsForProduct = useMemo(
-    () => makeSelectReviewsForProduct(),
-    [],
+function ProductReviewsInfo({ productId }: { productId: number }) {
+  const reviewCount = useAppSelector((state) =>
+    selectProductReviewsCount(state, productId),
+  );
+
+  const avgRating = useAppSelector((state) =>
+    selectProductAverageRating(state, productId),
   );
 
   const dispatch = useAppDispatch();
-  const user = useAppSelector(selectAuthUser);
-  const reviews = useAppSelector((state) =>
-    selectReviewsForProduct(state, productId),
+
+  useEffect(() => {
+    dispatch(productViewed(productId));
+  }, [productId]);
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Star
+            key={i}
+            className={`h-4 w-4 ${
+              i < Math.round(avgRating)
+                ? "fill-amber-400 text-amber-400"
+                : "text-muted-foreground"
+            }`}
+          />
+        ))}
+      </div>
+      <span className="text-sm text-muted-foreground">
+        {avgRating.toFixed(1)} ({reviewCount} reviews)
+      </span>
+    </div>
   );
+}
+
+function ProductReviews({ productId }: { productId: number }) {
+  return (
+    <div className="mt-6 border-t border-border pt-6">
+      <h3 className="font-semibold text-foreground mb-4">Customer Reviews</h3>
+      <ReviewForm productId={productId} />
+      <ReviewList productId={productId} />
+    </div>
+  );
+}
+
+function ReviewForm({ productId }: { productId: number }) {
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectAuthUser);
   const userReviewed = useAppSelector((state) =>
     selectHasUserReviewed(state, productId),
   );
@@ -169,128 +173,145 @@ function ProductReviews({ productId }: { productId: number }) {
     setRating(5);
   };
 
+  if (!user) {
+    return (
+      <p className="text-sm text-muted-foreground bg-secondary rounded-lg p-3 mb-4">
+        Log in to write a review.
+      </p>
+    );
+  }
+
+  if (userReviewed) {
+    return null;
+  }
+
   return (
-    <div className="mt-6 border-t border-border pt-6">
-      <h3 className="font-semibold text-foreground mb-4">Customer Reviews</h3>
-
-      {/* Write a review */}
-      {user && !userReviewed && (
-        <form
-          onSubmit={handleSubmitReview}
-          className="bg-secondary rounded-lg p-4 mb-4 space-y-3"
-        >
-          <p className="text-sm font-medium text-foreground">Write a review</p>
-          <div className="flex items-center gap-1">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setRating(i + 1)}
-                className="p-0.5"
-              >
-                <Star
-                  className={`h-5 w-5 ${
-                    i < rating
-                      ? "fill-amber-400 text-amber-400"
-                      : "text-muted-foreground"
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="reviewTitle" className="text-xs">
-              Title
-            </Label>
-            <Input
-              id="reviewTitle"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Summary of your experience"
-              required
+    <form
+      onSubmit={handleSubmitReview}
+      className="bg-secondary rounded-lg p-4 mb-4 space-y-3"
+    >
+      <p className="text-sm font-medium text-foreground">Write a review</p>
+      <div className="flex items-center gap-1">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setRating(i + 1)}
+            className="p-0.5"
+          >
+            <Star
+              className={`h-5 w-5 ${
+                i < rating
+                  ? "fill-amber-400 text-amber-400"
+                  : "text-muted-foreground"
+              }`}
             />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="reviewBody" className="text-xs">
-              Review
-            </Label>
-            <textarea
-              id="reviewBody"
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Tell others what you think..."
-              required
-              rows={3}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            />
-          </div>
-          <Button type="submit" size="sm" className="gap-1">
-            <Send className="h-3.5 w-3.5" />
-            Submit Review
-          </Button>
-        </form>
-      )}
+          </button>
+        ))}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="reviewTitle" className="text-xs">
+          Title
+        </Label>
+        <Input
+          id="reviewTitle"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Summary of your experience"
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="reviewBody" className="text-xs">
+          Review
+        </Label>
+        <textarea
+          id="reviewBody"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Tell others what you think..."
+          required
+          rows={3}
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </div>
+      <Button type="submit" size="sm" className="gap-1">
+        <Send className="h-3.5 w-3.5" />
+        Submit Review
+      </Button>
+    </form>
+  );
+}
 
-      {!user && (
-        <p className="text-sm text-muted-foreground bg-secondary rounded-lg p-3 mb-4">
-          Log in to write a review.
-        </p>
-      )}
+function ReviewList({ productId }: { productId: number }) {
+  const selectReviewIds = useMemo(() => {
+    return makeSelectReviewIds();
+  }, []);
 
-      {/* Review list */}
-      {reviews.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No reviews yet. Be the first!
-        </p>
-      ) : (
-        <div className="space-y-4 max-h-64 overflow-y-auto">
-          {reviews.map((review) => (
-            <div
-              key={review.id}
-              className="border-b border-border pb-3 last:border-0"
-            >
-              <div className="flex items-center gap-2 mb-1">
-                <div className="flex items-center gap-0.5">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`h-3 w-3 ${
-                        i < review.rating
-                          ? "fill-amber-400 text-amber-400"
-                          : "text-muted-foreground"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  @{review.username}
-                  &nbsp;
-                  {review.userId === user?.id && (
-                    <span className="font-bold">(you)</span>
-                  )}
-                </span>
-              </div>
-              <p className="text-sm font-medium text-foreground">
-                {review.title}
-              </p>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                {review.body}
-              </p>
-              <button
-                type="button"
-                className="flex items-center gap-1 mt-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                onClick={() => dispatch(reviewLiked(review.id))}
-              >
-                <ThumbsUp className="h-3 w-3" />
-                Helpful ({review.helpful})
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+  const reviewIds = useAppSelector((state) =>
+    selectReviewIds(state, productId),
+  );
+
+  if (reviewIds.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        No reviews yet. Be the first!
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-4 max-h-64 overflow-y-auto">
+      {reviewIds.map((id) => (
+        <ReviewListItem key={id} reviewId={id} />
+      ))}
     </div>
   );
 }
+
+const ReviewListItem = React.memo<{ reviewId: string }>(({ reviewId }) => {
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectAuthUser);
+  const review = useAppSelector((state) => selectReviewById(state, reviewId));
+
+  return (
+    <div key={review.id} className="border-b border-border pb-3 last:border-0">
+      <div className="flex items-center gap-2 mb-1">
+        <div className="flex items-center gap-0.5">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Star
+              key={i}
+              className={`h-3 w-3 ${
+                i < review.rating
+                  ? "fill-amber-400 text-amber-400"
+                  : "text-muted-foreground"
+              }`}
+            />
+          ))}
+        </div>
+        <span className="text-xs text-muted-foreground">
+          @{review.username}
+          &nbsp;
+          {review.userId === user?.id && (
+            <span className="font-bold">(you)</span>
+          )}
+        </span>
+      </div>
+      <p className="text-sm font-medium text-foreground">{review.title}</p>
+      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+        {review.body}
+      </p>
+      <button
+        type="button"
+        className="flex items-center gap-1 mt-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+        onClick={() => dispatch(reviewLiked(review.id))}
+      >
+        <ThumbsUp className="h-3 w-3" />
+        Helpful ({review.helpful})
+      </button>
+    </div>
+  );
+});
 
 function AddToCartButton({ product }: { product: Product }) {
   const dispatch = useAppDispatch();

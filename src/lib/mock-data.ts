@@ -184,6 +184,15 @@ function generateUsers(): User[] {
       username: "jordantaylor",
       name: { firstname: "Jordan", lastname: "Taylor" },
     },
+    ...Array.from({ length: 97 }, () => ({
+      id: faker.number.int({ min: 4, max: 10e7 }),
+      email: faker.internet.email(),
+      username: faker.internet.username(),
+      name: {
+        firstname: faker.person.firstName(),
+        lastname: faker.person.lastName(),
+      },
+    })),
   ];
 }
 
@@ -208,7 +217,7 @@ function generateReviews(products: Product[], users: User[]): Review[] {
   for (const product of products) {
     const reviewCount = faker.number.int({ min: 0, max: 400 });
     for (let i = 0; i < reviewCount; i++) {
-      const user = users[faker.number.int({ min: 0, max: users.length - 1 })];
+      const user = users[faker.number.int({ min: 3, max: users.length - 1 })];
       reviews.push({
         id: faker.string.uuid(),
         productId: product.id,
