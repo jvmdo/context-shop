@@ -13,7 +13,10 @@ import {
 } from "@reduxjs/toolkit";
 
 type ReviewStatus = "idle" | "pending" | "success";
-type ReviewState = EntityState<Review, string> & { status: ReviewStatus };
+type ReviewState = EntityState<Review, string> & {
+  status: ReviewStatus;
+  byProduct: Record<number, string[]>; // Secondary index: 1 productId -> N reviewId
+};
 
 const adapter = createEntityAdapter<Review>({
   sortComparer: (a, b) => b.createdAt - a.createdAt,
@@ -22,6 +25,7 @@ const adapter = createEntityAdapter<Review>({
 const initialState: ReviewState = {
   ...adapter.getInitialState(),
   status: "idle",
+  byProduct: {},
 };
 
 const slice = createSlice({
@@ -30,13 +34,18 @@ const slice = createSlice({
   reducers: {
     reviewLiked: (state, action: PayloadAction<Review["id"]>) => {
       const likes = (state.entities[action.payload]?.helpful || 0) + 1;
+
       adapter.updateOne(state, {
         id: action.payload,
         changes: { helpful: likes },
       });
     },
     reviewDeleted: (state, action: PayloadAction<Review["id"]>) => {
+      const review = state.entities[action.payload];
+
       adapter.removeOne(state, action.payload);
+
+      if (review) removeFromIndex(state.byProduct, review);
     },
   },
   extraReducers: (builder) => {
@@ -47,12 +56,14 @@ const slice = createSlice({
         },
         fulfilled: (state, action) => {
           adapter.addMany(state, action.payload);
+          indexReviews(state.byProduct, action.payload);
           state.status = "success";
         },
       })
       .addAsyncThunk(reviewAdded, {
         fulfilled: (state, action) => {
           adapter.addOne(state, action.payload);
+          indexReview(state.byProduct, action.payload);
         },
       });
   },
@@ -72,48 +83,48 @@ export const { selectById: selectReviewById } = selectors;
 
 export const makeSelectReviewIds = () =>
   createSelector(
-    [selectors.selectAll, (_, productId: number) => productId],
-    (reviews, productId) =>
-      findReviewsByProductId(reviews, productId).map((review) => review.id),
+    [
+      (state: RootState) => state.reviews.byProduct,
+      (_: RootState, productId: number) => productId,
+    ],
+    (byProduct, productId) => byProduct[productId] ?? [],
   );
 
-export const selectProductAverageRating = (
-  state: RootState,
-  productId: number | undefined,
-) => {
-  const reviews = selectors.selectAll(state);
-  const reviewsByProduct = findReviewsByProductId(reviews, productId);
+export const selectProductAverageRating = createSelector(
+  [
+    (state: RootState) => state.reviews.byProduct,
+    (state: RootState) => state.reviews.entities,
+    (_: RootState, productId: number) => productId,
+  ],
+  (byProduct, entities, productId) => {
+    const ids = byProduct[productId];
+    if (!ids?.length) return 0;
+    const sum = ids.reduce((acc, id) => acc + (entities[id]?.rating ?? 0), 0);
+    return sum / ids.length;
+  },
+);
 
-  if (reviewsByProduct.length === 0) return 0;
+export const selectProductReviewsCount = createSelector(
+  [
+    (state: RootState) => state.reviews.byProduct,
+    (_: RootState, productId: number) => productId,
+  ],
+  (byProduct, productId) => byProduct[productId]?.length ?? 0,
+);
 
-  return (
-    reviewsByProduct.reduce((sum, r) => sum + r.rating, 0) /
-    reviewsByProduct.length
-  );
-};
-
-export const selectProductReviewsCount = (
-  state: RootState,
-  productId: number | undefined,
-) => {
-  const reviews = selectors.selectAll(state);
-  return findReviewsByProductId(reviews, productId).length;
-};
-
-export const selectHasUserReviewed = (
-  state: RootState,
-  productId: number | undefined,
-) => {
-  const { auth } = state;
-
-  if (!auth.user) return false;
-
-  const reviews = selectors.selectAll(state);
-
-  return reviews.some(
-    (r) => r.productId === productId && r.userId === auth.user?.id,
-  );
-};
+export const selectHasUserReviewed = createSelector(
+  [
+    (state: RootState) => state.reviews.byProduct,
+    (state: RootState) => state.reviews.entities,
+    (state: RootState) => state.auth.user,
+    (_: RootState, productId: number) => productId,
+  ],
+  (byProduct, entities, user, productId) => {
+    if (!user) return false;
+    const ids = byProduct[productId] ?? [];
+    return ids.some((id) => entities[id]?.userId === user.id);
+  },
+);
 
 /* 
   THUNKS
@@ -121,20 +132,9 @@ export const selectHasUserReviewed = (
 
 export const reviewsForProductFetched = createAppAsyncThunk(
   "reviews/fetchedForProduct",
-  async (productId: number, thunkApi) => {
-    const reviews = selectors.selectAll(thunkApi.getState());
-    const cache = findReviewsByProductId(reviews, productId);
-
-    if (cache.length) {
-      return [];
-    }
-
+  async (productId: number) => {
     await new Promise((resolve) => setTimeout(resolve, 400));
-    const reviewsForProduct = MOCK_REVIEWS.filter(
-      (review) => review.productId === productId,
-    );
-
-    return reviewsForProduct;
+    return MOCK_REVIEWS.filter((review) => review.productId === productId);
   },
 );
 
@@ -187,12 +187,34 @@ export const reviewsListener = (startAppListening: AppStartListening) => {
 };
 
 /* 
- It's util
+  HELPERS
 */
 
-function findReviewsByProductId(
-  reviews: Review[],
-  productId: number | undefined,
-) {
-  return reviews.filter((r) => r.productId === productId);
+// Helper to add IDs into the index maintaining sort order (desc createdAt)
+function indexReview(byProduct: Record<number, string[]>, review: Review) {
+  const bucket = byProduct[review.productId] ?? [];
+
+  if (bucket.includes(review.id)) return; // Prevents duplication
+
+  byProduct[review.productId] = [review.id, ...bucket];
+}
+
+function indexReviews(byProduct: Record<number, string[]>, reviews: Review[]) {
+  // reviews already arrive sorted desc from the thunk
+  for (const review of reviews) {
+    const bucket = byProduct[review.productId] ?? [];
+
+    if (bucket.includes(review.id)) continue; // Prevents duplication
+
+    bucket.push(review.id);
+    byProduct[review.productId] = bucket;
+  }
+}
+
+function removeFromIndex(byProduct: Record<number, string[]>, review: Review) {
+  const bucket = byProduct[review.productId];
+
+  if (!bucket) return;
+
+  byProduct[review.productId] = bucket.filter((id) => id !== review.id);
 }

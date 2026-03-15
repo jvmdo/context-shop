@@ -42,7 +42,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -108,42 +108,6 @@ export function ProductDetailModal({
   );
 }
 
-function ProductReviewsInfo({ productId }: { productId: number }) {
-  const reviewCount = useAppSelector((state) =>
-    selectProductReviewsCount(state, productId),
-  );
-
-  const avgRating = useAppSelector((state) =>
-    selectProductAverageRating(state, productId),
-  );
-
-  const dispatch = useAppDispatch();
-
-  useEffect(() => {
-    dispatch(productViewed(productId));
-  }, [productId]);
-
-  return (
-    <div className="flex items-center gap-2">
-      <div className="flex items-center gap-1">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Star
-            key={i}
-            className={`h-4 w-4 ${
-              i < Math.round(avgRating)
-                ? "fill-amber-400 text-amber-400"
-                : "text-muted-foreground"
-            }`}
-          />
-        ))}
-      </div>
-      <span className="text-sm text-muted-foreground">
-        {avgRating.toFixed(1)} ({reviewCount} reviews)
-      </span>
-    </div>
-  );
-}
-
 function ProductReviews({ productId }: { productId: number }) {
   return (
     <div className="mt-6 border-t border-border pt-6">
@@ -154,100 +118,9 @@ function ProductReviews({ productId }: { productId: number }) {
   );
 }
 
-function ReviewForm({ productId }: { productId: number }) {
-  const dispatch = useAppDispatch();
-  const user = useAppSelector(selectAuthUser);
-  const userReviewed = useAppSelector((state) =>
-    selectHasUserReviewed(state, productId),
-  );
-
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [rating, setRating] = useState(5);
-
-  const handleSubmitReview = (e: React.FormEvent) => {
-    e.preventDefault();
-    dispatch(reviewAdded({ productId, rating, title, body }));
-    setTitle("");
-    setBody("");
-    setRating(5);
-  };
-
-  if (!user) {
-    return (
-      <p className="text-sm text-muted-foreground bg-secondary rounded-lg p-3 mb-4">
-        Log in to write a review.
-      </p>
-    );
-  }
-
-  if (userReviewed) {
-    return null;
-  }
-
-  return (
-    <form
-      onSubmit={handleSubmitReview}
-      className="bg-secondary rounded-lg p-4 mb-4 space-y-3"
-    >
-      <p className="text-sm font-medium text-foreground">Write a review</p>
-      <div className="flex items-center gap-1">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => setRating(i + 1)}
-            className="p-0.5"
-          >
-            <Star
-              className={`h-5 w-5 ${
-                i < rating
-                  ? "fill-amber-400 text-amber-400"
-                  : "text-muted-foreground"
-              }`}
-            />
-          </button>
-        ))}
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="reviewTitle" className="text-xs">
-          Title
-        </Label>
-        <Input
-          id="reviewTitle"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Summary of your experience"
-          required
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="reviewBody" className="text-xs">
-          Review
-        </Label>
-        <textarea
-          id="reviewBody"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder="Tell others what you think..."
-          required
-          rows={3}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </div>
-      <Button type="submit" size="sm" className="gap-1">
-        <Send className="h-3.5 w-3.5" />
-        Submit Review
-      </Button>
-    </form>
-  );
-}
+const selectReviewIds = makeSelectReviewIds();
 
 function ReviewList({ productId }: { productId: number }) {
-  const selectReviewIds = useMemo(() => {
-    return makeSelectReviewIds();
-  }, []);
-
   const reviewIds = useAppSelector((state) =>
     selectReviewIds(state, productId),
   );
@@ -364,5 +237,130 @@ function ToggleComparisonSlotButton({ product }: { product: Product }) {
       <GitCompareArrows className="h-4 w-4" />
       {inComparison ? "Comparing" : "Compare"}
     </Button>
+  );
+}
+
+function ProductReviewsInfo({ productId }: { productId: number }) {
+  const reviewCount = useAppSelector((state) =>
+    selectProductReviewsCount(state, productId),
+  );
+
+  const avgRating = useAppSelector((state) =>
+    selectProductAverageRating(state, productId),
+  );
+
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    dispatch(productViewed(productId));
+  }, [productId]);
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Star
+            key={i}
+            className={`h-4 w-4 ${
+              i < Math.round(avgRating)
+                ? "fill-amber-400 text-amber-400"
+                : "text-muted-foreground"
+            }`}
+          />
+        ))}
+      </div>
+      <span className="text-sm text-muted-foreground">
+        {avgRating.toFixed(1)} ({reviewCount} reviews)
+      </span>
+    </div>
+  );
+}
+
+function ReviewForm({ productId }: { productId: number }) {
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectAuthUser);
+  const userReviewed = useAppSelector((state) =>
+    selectHasUserReviewed(state, productId),
+  );
+
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [rating, setRating] = useState(5);
+
+  const handleSubmitReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    dispatch(reviewAdded({ productId, rating, title, body }));
+    setTitle("");
+    setBody("");
+    setRating(5);
+  };
+
+  if (!user) {
+    return (
+      <p className="text-sm text-muted-foreground bg-secondary rounded-lg p-3 mb-4">
+        Log in to write a review.
+      </p>
+    );
+  }
+
+  if (userReviewed) {
+    return null;
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmitReview}
+      className="bg-secondary rounded-lg p-4 mb-4 space-y-3"
+    >
+      <p className="text-sm font-medium text-foreground">Write a review</p>
+      <div className="flex items-center gap-1">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setRating(i + 1)}
+            className="p-0.5"
+          >
+            <Star
+              className={`h-5 w-5 ${
+                i < rating
+                  ? "fill-amber-400 text-amber-400"
+                  : "text-muted-foreground"
+              }`}
+            />
+          </button>
+        ))}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="reviewTitle" className="text-xs">
+          Title
+        </Label>
+        <Input
+          id="reviewTitle"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Summary of your experience"
+          required
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="reviewBody" className="text-xs">
+          Review
+        </Label>
+        <textarea
+          id="reviewBody"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Tell others what you think..."
+          required
+          rows={3}
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </div>
+      <Button type="submit" size="sm" className="gap-1">
+        <Send className="h-3.5 w-3.5" />
+        Submit Review
+      </Button>
+    </form>
   );
 }
